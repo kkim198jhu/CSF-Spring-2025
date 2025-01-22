@@ -47,14 +47,18 @@ char *uint256_format_as_hex( UInt256 val ) {
 // significant 32 bits.
 uint32_t uint256_get_bits( UInt256 val, unsigned index ) {
   uint32_t bits;
-  // TODO: implement
+  if (index >= 8) {
+    return 0;
+  }
+  bits = val.data[index];
   return bits;
 }
 
 // Return 1 if bit at given index is set, 0 otherwise.
 int uint256_is_bit_set( UInt256 val, unsigned index ) {
-  // TODO: implement
-  return 0;
+  unsigned arrIndex = index / 32;
+  unsigned bitIndex = index % 32;
+  return ((val.data[arrIndex]) & (1U << bitIndex)) != 0;
 }
 
 // Compute the sum of two UInt256 values.
