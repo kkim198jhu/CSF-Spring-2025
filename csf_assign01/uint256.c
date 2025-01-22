@@ -30,7 +30,17 @@ UInt256 uint256_create( const uint32_t data[8] ) {
 // Create a UInt256 value from a string of hexadecimal digits.
 UInt256 uint256_create_from_hex( const char *hex ) {
   UInt256 result;
-  // TODO: implement
+  const char * ptr = hex;
+  int length = 0;
+
+  while (*ptr != '\0') {
+    length++;
+    ptr++;
+  }
+
+  const char * newPtr = hex;
+
+
   return result;
 }
 
@@ -67,7 +77,22 @@ int uint256_is_bit_set( UInt256 val, unsigned index ) {
 // Compute the sum of two UInt256 values.
 UInt256 uint256_add( UInt256 left, UInt256 right ) {
   UInt256 sum;
-  // TODO: implement
+  unsigned int tempSum = 0;
+  int carryOver = 0;
+  for (int i = 0; i < 8; i++){
+    tempSum = left.data[i] + right.data[i];
+    if (carryOver == 1) {
+      tempSum = tempSum + 1;
+    } 
+
+    carryOver = 0;
+    if (tempSum < left.data[i]) {
+      carryOver = 1;
+    }
+
+    sum.data[i] = tempSum;
+  }
+
   return sum;
 }
 
