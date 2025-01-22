@@ -46,7 +46,7 @@ UInt256 uint256_create_from_hex( const char *hex ) {
   }
 
   if(count != 0){
-    results[numOfBuckets - filledBuckets - 1] = strtoul(tempStr, NULL, 0);
+    result.data[numOfBuckets - filledBuckets - 1] = strtoul(tempStr, NULL, 0);
     filledBuckets = 1;
   }
 
@@ -54,7 +54,7 @@ UInt256 uint256_create_from_hex( const char *hex ) {
   for (int i = count; i < length; i ++){
     if (tracker == 8){
       tracker = 0;
-      results[numOfBuckets - filledBuckets - 1] = strtoul(tempStr, NULL, 0);
+      result.data[numOfBuckets - filledBuckets - 1] = strtoul(tempStr, NULL, 0);
     }
     tempStr[i] = str[count];
     tracker ++;
