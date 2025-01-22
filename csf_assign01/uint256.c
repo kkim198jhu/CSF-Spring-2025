@@ -10,15 +10,14 @@
 UInt256 uint256_create_from_u32( uint32_t val ) {
   UInt256 result;
 
-  //Sets it within the first bucket
+  // Sets it within the first bucket
   result.data[0] = val;
 
-  //Sets all the rest of the values to 0
+  // Sets the rest of the values to 0
   for (int i = 1; i < 8; i++) {
     result.data[i] = 0;
   }
 
-  //Returns the results
   return result;
 }
 
@@ -28,12 +27,11 @@ UInt256 uint256_create_from_u32( uint32_t val ) {
 UInt256 uint256_create( const uint32_t data[8] ) {
   UInt256 result;
 
-  //Copies over the data from the array
+  // Copies over the data from the array
   for (int i = 0; i < 8; i++) {
     result.data[i] = data[i];
   }
 
-  //Returns the results
   return result;
 }
 
@@ -119,7 +117,7 @@ UInt256 uint256_add( UInt256 left, UInt256 right ) {
       tempSum = tempSum + 1;
     } 
 
-    //Checks to see which one has a bigger value and then checks if it overloads
+    // Checks to see which one has a bigger value and then checks if it overloads
     carryOver = 0;
     if (left.data[i] > right.data[i]){
       if (tempSum < left.data[i]) {
@@ -131,7 +129,7 @@ UInt256 uint256_add( UInt256 left, UInt256 right ) {
       }
     }
 
-    //Adds the overloaded or non-overloaded value to the corresponding bucket
+    // Adds the overloaded or non-overloaded value to the corresponding bucket
     sum.data[i] = tempSum;
   }
 
@@ -141,7 +139,11 @@ UInt256 uint256_add( UInt256 left, UInt256 right ) {
 // Compute the difference of two UInt256 values.
 UInt256 uint256_sub( UInt256 left, UInt256 right ) {
   UInt256 result;
+
+  // Negate the RHS
   UInt256 neg = uint256_negate(right);
+
+  // Add LHS to the negated RHS
   result = uint256_add(left, neg);
   return result;
 }
@@ -149,9 +151,13 @@ UInt256 uint256_sub( UInt256 left, UInt256 right ) {
 // Return the two's-complement negation of the given UInt256 value.
 UInt256 uint256_negate( UInt256 val ) {
   UInt256 result;
+
+  // Traverse each "chunk" and negate 
   for (int i = 0; i < 8; ++i) {
     result.data[i] = ~val.data[i];
   }
+
+  // Create one using previous func and add it
   UInt256 one = uint256_create_from_u32(1);
   return uint256_add(result, one);
 }
