@@ -106,9 +106,13 @@ UInt256 uint256_sub( UInt256 left, UInt256 right ) {
 // Return the two's-complement negation of the given UInt256 value.
 UInt256 uint256_negate( UInt256 val ) {
   UInt256 result;
-  // TODO: implement
-  return result;
+  for (int i = 0; i < 8; ++i) {
+    result.data[i] = ~val.data[i];
+  }
+  UInt256 one = uint256_create_from_u32(1);
+  return uint256_add(result, one);
 }
+
 
 // Compute the product of two UInt256 values.
 UInt256 uint256_mul( UInt256 left, UInt256 right ) {
