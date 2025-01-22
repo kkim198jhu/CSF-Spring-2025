@@ -30,16 +30,35 @@ UInt256 uint256_create( const uint32_t data[8] ) {
 // Create a UInt256 value from a string of hexadecimal digits.
 UInt256 uint256_create_from_hex( const char *hex ) {
   UInt256 result;
-  const char * ptr = hex;
-  int length = 0;
+  char str[64];
+  strcpy (str, hex);
+  char tempStr[8];
+  int length = strlen(str);
 
-  while (*ptr != '\0') {
-    length++;
-    ptr++;
+  int numOfBuckets = length / 8 + 1;
+  int firstBucket = length % 8;
+  int filledBuckets = 0;
+  int count = 0;
+
+  for (int i = firstBucket - 1; i >= 0; i--) {
+    tempStr[i] = str[count];
+    count++;
   }
 
-  const char * newPtr = hex;
+  if(count != 0){
+    results[numOfBuckets - filledBuckets - 1] = strtoul(tempStr, NULL, 0);
+    filledBuckets = 1;
+  }
 
+  int tracker = 0;
+  for (int i = count; i < length; i ++){
+    if (tracker == 8){
+      tracker = 0;
+      results[numOfBuckets - filledBuckets - 1] = strtoul(tempStr, NULL, 0);
+    }
+    tempStr[i] = str[count];
+    tracker ++;
+  }
 
   return result;
 }
