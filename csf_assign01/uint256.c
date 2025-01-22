@@ -105,8 +105,14 @@ UInt256 uint256_add( UInt256 left, UInt256 right ) {
     } 
 
     carryOver = 0;
-    if (tempSum < left.data[i]) {
-      carryOver = 1;
+    if (left.data[i] > right.data[i]){
+      if (tempSum < left.data[i]) {
+        carryOver = 1;
+      }
+    } else {
+      if (tempSum < right.data[i]) {
+        carryOver = 1;
+      }
     }
 
     sum.data[i] = tempSum;
