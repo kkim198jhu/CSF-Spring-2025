@@ -56,6 +56,9 @@ uint32_t uint256_get_bits( UInt256 val, unsigned index ) {
 
 // Return 1 if bit at given index is set, 0 otherwise.
 int uint256_is_bit_set( UInt256 val, unsigned index ) {
+  if (index >= 265) {
+    return 0;
+  }
   unsigned arrIndex = index / 32;
   unsigned bitIndex = index % 32;
   return ((val.data[arrIndex]) & (1U << bitIndex)) != 0;
