@@ -220,11 +220,17 @@ UInt256 uint256_lshift( UInt256 val, unsigned shift ) {
   unsigned arrShift = shift / 32;
   unsigned bitShift = shift % 32;
 
+  for (int i = 0; i < 8; i ++){
+    result.data[i] = 0;
+  }
+
   for (int i = 0; i < 8 - arrShift; ++i) {
-    result.data[i] = val.data[i + arrShift] << bitShift;
-    if (bitShift != 0 && (i + arrShift + 1) < 8) {
-      result.data[i] |= val.data[i + arrShift + 1] >> (32 - bitShift);
+    result.data[i + arrShift] |= val.data[i] << bitShift;
+    if (bitShift != 0 && (i + arrShift) < 8) {
+      result.data[i + arrShift + 1] |= val.data[i] >> (32 - bitShift);
     }
   }
+
+  
   return result;
 }

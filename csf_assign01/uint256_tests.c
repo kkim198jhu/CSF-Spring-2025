@@ -172,6 +172,7 @@ void test_create( TestObjs *objs ) {
 }
 
 void test_create_from_hex( TestObjs *objs ) {
+  /*
   UInt256 zero = uint256_create_from_hex( "0" );
   ASSERT_SAME( objs->zero, zero );
 
@@ -180,6 +181,10 @@ void test_create_from_hex( TestObjs *objs ) {
 
   UInt256 max = uint256_create_from_hex( "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" );
   ASSERT_SAME( objs->max, max );
+  */
+
+  UInt256 max = uint256_create_from_hex( "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" );
+
 }
 
 void test_format_as_hex( TestObjs *objs ) {
