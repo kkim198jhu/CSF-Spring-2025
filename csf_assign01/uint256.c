@@ -57,10 +57,10 @@ UInt256 uint256_create_from_hex( const char *hex ) {
     length = 64;
   }
 
-  //In
+  //Intialize the temp string
   char tempStr[9];
   for (int i = 0; i < 8; i ++){
-    tempStr[i] = 0;
+    tempStr[i] = '\0';
   }
   tempStr[8] = '\0';
   int filledBuckets = 0;
@@ -73,21 +73,38 @@ UInt256 uint256_create_from_hex( const char *hex ) {
     //Checks for each 32 bit part of the array and assign it correctly 
     if (tracker == 8){
       tracker = 0;
+      
+      //Reverse the string 
+      j = 7;
+      for (int k = 0; k < 4; k++){
+        temp = tempStr[j];
+        tempStr[j] = tempStr[k];
+        tempStr[k] = temp;
+        j--;
+      }
+
       tempNum = strtoul(tempStr, &endPtr, 16);
       result.data[filledBuckets] = tempNum;
       filledBuckets++;
       for (int i = 0; i < 8; i ++){
-        tempStr[i] = 0;
+        tempStr[i] = '\0';
       }
     }
     tempStr[tracker] = revStr[i];
     tracker++;
   }
 
+  j = tracker - 1;
+  for (int i = 0; i < tracker/2; i++){
+    temp = tempStr[j];
+    tempStr[j] = tempStr[i];
+    tempStr[i] = temp;
+    j--;
+  }
+
   //Upload the last bucket
   tempNum = strtoul(tempStr, &endPtr, 16);
   result.data[filledBuckets] = tempNum;
-
   return result;
 }
 
