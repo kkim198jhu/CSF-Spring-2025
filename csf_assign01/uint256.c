@@ -57,7 +57,12 @@ UInt256 uint256_create_from_hex( const char *hex ) {
     length = 64;
   }
 
+  //In
   char tempStr[9];
+  for (int i = 0; i < 8; i ++){
+    tempStr[i] = 0;
+  }
+  tempStr[8] = '\0';
   int filledBuckets = 0;
   unsigned int tempNum;
   int tracker = 0;
