@@ -38,51 +38,50 @@ UInt256 uint256_create( const uint32_t data[8] ) {
 // Create a UInt256 value from a string of hexadecimal digits.
 UInt256 uint256_create_from_hex( const char *hex ) {
   UInt256 result = uint256_create_from_u32(0);
+  int length = strlen(hex);
+  char revStr[length + 1];
+  strcpy (revStr, hex);
 
-  char str[100];
-  strcpy (str, hex);
-  char tempStr[9];
-  
-  int length = strlen(str);
+  //Reverse the string 
+  int j = length - 1;
+  char temp;
+  for (int i = 0; i < length/2; i++){
+    temp = revStr[j];
+    revStr[j] = revStr[i];
+    revStr[i] = temp;
+    j--;
+  }
 
-  if (length > 64){
+  //Set the length to the max which is 64 if it is over
+  if (length > 64) {
     length = 64;
   }
 
-  int numOfBuckets = (length + 7) / 8;
+  char tempStr[9];
   int filledBuckets = 0;
-  int count = 0;
+  unsigned int tempNum;
   int tracker = 0;
-  unsigned int tempNum = 0;
+  char * endPtr;
 
-  for (int i = length % 8 - 1; i >= 0; i--) {
-    tempStr[i] = str[count];
-    count++;
-  }
-
-  if(count != 0){
-    sscanf(tempStr, "%x", &tempNum);
-    result.data[numOfBuckets - filledBuckets - 1] = tempNum;
-    filledBuckets = 1;
-  }
-  
-  for (int i = count; i < length; i++){
+  //Sets the hex to a decimal
+  for (int i = 0; i < length; i++){
+    //Checks for each 32 bit part of the array and assign it correctly 
     if (tracker == 8){
       tracker = 0;
-      sscanf(tempStr, "%x", &tempNum);
-      result.data[numOfBuckets - filledBuckets - 1] = tempNum;
+      tempNum = strtoul(tempStr, &endPtr, 16);
+      result.data[filledBuckets] = tempNum;
       filledBuckets++;
+      for (int i = 0; i < 8; i ++){
+        tempStr[i] = 0;
+      }
     }
-    tempStr[tracker] = str[count];
+    tempStr[tracker] = revStr[i];
     tracker++;
-    count++;
   }
 
-  if(tracker == 8){
-    sscanf(tempStr, "%x", &tempNum);
-    result.data[numOfBuckets - filledBuckets - 1] = tempNum;
-  }
-
+  //Upload the last bucket
+  tempNum = strtoul(tempStr, &endPtr, 16);
+  result.data[filledBuckets] = tempNum;
 
   return result;
 }
