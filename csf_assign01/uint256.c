@@ -37,36 +37,52 @@ UInt256 uint256_create( const uint32_t data[8] ) {
 
 // Create a UInt256 value from a string of hexadecimal digits.
 UInt256 uint256_create_from_hex( const char *hex ) {
-  UInt256 result;
-  char str[64];
+  UInt256 result = uint256_create_from_u32(0);
+
+  char str[100];
   strcpy (str, hex);
-  char tempStr[8];
+  char tempStr[9];
+  
   int length = strlen(str);
 
-  int numOfBuckets = length / 8 + 1;
-  int firstBucket = length % 8;
+  if (length > 64){
+    length = 64;
+  }
+
+  int numOfBuckets = (length + 7) / 8;
   int filledBuckets = 0;
   int count = 0;
+  int tracker = 0;
+  unsigned int tempNum = 0;
 
-  for (int i = firstBucket - 1; i >= 0; i--) {
+  for (int i = length % 8 - 1; i >= 0; i--) {
     tempStr[i] = str[count];
     count++;
   }
 
   if(count != 0){
-    result.data[numOfBuckets - filledBuckets - 1] = strtoul(tempStr, NULL, 0);
+    sscanf(tempStr, "%x", &tempNum);
+    result.data[numOfBuckets - filledBuckets - 1] = tempNum;
     filledBuckets = 1;
   }
-
-  int tracker = 0;
-  for (int i = count; i < length; i ++){
+  
+  for (int i = count; i < length; i++){
     if (tracker == 8){
       tracker = 0;
-      result.data[numOfBuckets - filledBuckets - 1] = strtoul(tempStr, NULL, 0);
+      sscanf(tempStr, "%x", &tempNum);
+      result.data[numOfBuckets - filledBuckets - 1] = tempNum;
+      filledBuckets++;
     }
-    tempStr[i] = str[count];
-    tracker ++;
+    tempStr[tracker] = str[count];
+    tracker++;
+    count++;
   }
+
+  if(tracker == 8){
+    sscanf(tempStr, "%x", &tempNum);
+    result.data[numOfBuckets - filledBuckets - 1] = tempNum;
+  }
+
 
   return result;
 }
@@ -74,8 +90,31 @@ UInt256 uint256_create_from_hex( const char *hex ) {
 // Return a dynamically-allocated string of hex digits representing the
 // given UInt256 value.
 char *uint256_format_as_hex( UInt256 val ) {
-  char *hex = NULL;
-  // TODO: implement
+  char *hex = (char *)malloc(65);
+  hex[0] = '\0';
+  char tempStr[9];
+  int shouldBreak = 0;
+
+  //Goes through each 
+  for (int i = 7; i >= 0; i--){
+    if (val.data[i] == 0) {
+      continue;
+    }
+
+    if (shouldBreak == 0){
+      sprintf(tempStr, "%x", val.data[i]);
+      shouldBreak = 1;
+    } else {
+      sprintf(tempStr, "%08x", val.data[i]);
+    }
+    strcat(hex, tempStr);
+  }
+
+  //0 case i.e. only edge case
+  if(hex[0] == '\0'){
+    hex[0] = '0';
+    hex[1] = '\0';
+  }
   return hex;
 }
 
