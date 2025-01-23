@@ -205,15 +205,26 @@ UInt256 uint256_negate( UInt256 val ) {
 // Compute the product of two UInt256 values.
 UInt256 uint256_mul( UInt256 left, UInt256 right ) {
   UInt256 product;
-  // TODO: implement
+  for (int i = 0; i < 256; ++i) {
+    if (uint256_is_bit_set(left, i)) {
+      UInt256 shifted = uint256_lshift(right, i);
+      product = uint256_add(product, shifted);
+    }
+  }
   return product;
 }
 
 UInt256 uint256_lshift( UInt256 val, unsigned shift ) {
   assert( shift < 256 );
-  UInt256 result;
-  for (int i = 0; i < 8; ++i) {
-    result.data[i] = result.data[i] << shift;
+  UInt256 result = {0};
+  unsigned arrShift = shift / 32;
+  unsigned bitShift = shift % 32;
+
+  for (int i = 0; i < 8 - arrShift; ++i) {
+    result.data[i] = val.data[i + arrShift] << bitShift;
+    if (bitShift != 0 && (i + arrShift + 1) < 8) {
+      result.data[i] |= val.data[i + arrShift + 1] >> (32 - bitShift);
+    }
   }
   return result;
 }
