@@ -70,6 +70,13 @@ void test_mul_complex_1();
 void test_mul_complex_2();
 void test_mul_complex_3();
 
+//Create From Hex Tests
+void create_from_hex_complex_case_1();
+void create_from_hex_complex_case_2();
+void create_from_hex_complex_case_3();
+void create_from_hex_complex_case_4();
+
+
 
 int main( int argc, char **argv ) {
   if ( argc > 1 )
@@ -109,6 +116,12 @@ int main( int argc, char **argv ) {
   TEST( test_mul_complex_1 );
   TEST( test_mul_complex_2 );
   TEST( test_mul_complex_3 );
+
+  //Unit Test For Create From Hex
+  TEST( create_from_hex_complex_case_1 );
+  TEST( create_from_hex_complex_case_2 );
+  TEST( create_from_hex_complex_case_3 );
+  TEST( create_from_hex_complex_case_4 );
 
   TEST_FINI();
 }
@@ -752,3 +765,66 @@ void test_mul_complex_3() {
   ASSERT(0x1788a4U == result.data[7]);
 }
 
+void create_from_hex_complex_case_1() {
+  UInt256 result;
+
+  result.data[0] = 0x8f288110U;
+  result.data[1] = 0x5cd9bbe1U;
+  result.data[2] = 0xfeeb9e31U;
+  result.data[3] = 0x74ca2b48U;
+  result.data[4] = 0x649d11c4U;
+  result.data[5] = 0x64f11534U;
+  result.data[6] = 0x4123742cU;
+  result.data[7] = 0x1035cdfcU;
+
+  UInt256 max = uint256_create_from_hex( "1035cdfc4123742c64f11534649d11c474ca2b48feeb9e315cd9bbe18f288110" );
+  ASSERT_SAME( result, max );
+}
+
+void create_from_hex_complex_case_2() {
+  UInt256 result;
+
+  result.data[7] = 0x11e4eb69U;
+  result.data[6] = 0x3762fd3fU;
+  result.data[5] = 0xa50bbadbU;
+  result.data[4] = 0xc7ec76bcU;
+  result.data[3] = 0x1f4dba8aU;
+  result.data[2] = 0xc139f393U;
+  result.data[1] = 0x343cbd95U;
+  result.data[0] = 0xcb3f7471U;
+
+  UInt256 max = uint256_create_from_hex( "11e4eb693762fd3fa50bbadbc7ec76bc1f4dba8ac139f393343cbd95cb3f7471" );
+  ASSERT_SAME( result, max );
+}
+
+void create_from_hex_complex_case_3() {
+  UInt256 result;
+
+  result.data[7] = 0x84cb5f8U;
+  result.data[6] = 0x629be339U;
+  result.data[5] = 0x9567e7d8U;
+  result.data[4] = 0xc54bc839U;
+  result.data[3] = 0xd4f67e72U;
+  result.data[2] = 0x733b182cU;
+  result.data[1] = 0x37164d5dU;
+  result.data[0] = 0x230abbb8U;
+
+  UInt256 max = uint256_create_from_hex( "84cb5f8629be3399567e7d8c54bc839d4f67e72733b182c37164d5d230abbb8" );
+  ASSERT_SAME( result, max );
+}
+
+void create_from_hex_complex_case_4() {
+  UInt256 result;
+
+  result.data[0] = 0x906cbfd3U;
+  result.data[1] = 0x7e929ca9U;
+  result.data[2] = 0x19c8efcaU;
+  result.data[3] = 0xb43fd12U;
+  result.data[4] = 0x00000000U;
+  result.data[5] = 0x00000000U;
+  result.data[6] = 0x00000000U;
+  result.data[7] = 0x00000000U;
+
+  UInt256 max = uint256_create_from_hex( "b43fd1219c8efca7e929ca9906cbfd3" );
+  ASSERT_SAME( result, max );
+}
