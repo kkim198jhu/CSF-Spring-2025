@@ -82,6 +82,13 @@ void format_as_hex_complex_case_2();
 void format_as_hex_complex_case_3();
 void format_as_hex_complex_case_4();
 
+//Get Bits Tests
+void get_bits_complex_case_1();
+void get_bits_complex_case_2();
+void get_bits_complex_case_3();
+void get_bits_complex_case_4();
+void get_bits_outside_index_range();
+
 
 int main( int argc, char **argv ) {
   if ( argc > 1 )
@@ -133,6 +140,13 @@ int main( int argc, char **argv ) {
   TEST( format_as_hex_complex_case_2 );
   TEST( format_as_hex_complex_case_3 );
   TEST( format_as_hex_complex_case_4 );
+
+  //Unit Test Get Bits
+  TEST( get_bits_complex_case_1 );
+  TEST( get_bits_complex_case_2 );
+  TEST( get_bits_complex_case_3 );
+  TEST( get_bits_complex_case_4 );
+  TEST( get_bits_outside_index_range );
 
   TEST_FINI();
 }
@@ -902,4 +916,107 @@ void format_as_hex_complex_case_4() {
 
   char * strResults = uint256_format_as_hex(result);
   ASSERT( 0 == strcmp(strResults, "b43fd1219c8efca7e929ca9906cbfd3" ));
+}
+
+void get_bits_complex_case_1() {
+  UInt256 result;
+
+  result.data[0] = 0x8f288110U;
+  result.data[1] = 0x5cd9bbe1U;
+  result.data[2] = 0xfeeb9e31U;
+  result.data[3] = 0x74ca2b48U;
+  result.data[4] = 0x649d11c4U;
+  result.data[5] = 0x64f11534U;
+  result.data[6] = 0x4123742cU;
+  result.data[7] = 0x1035cdfcU;
+
+  ASSERT( 0x8f288110U == uint256_get_bits( result, 0 ) );
+  ASSERT( 0x5cd9bbe1U == uint256_get_bits( result, 1 ) );
+  ASSERT( 0xfeeb9e31U == uint256_get_bits( result, 2 ) );
+  ASSERT( 0x74ca2b48U == uint256_get_bits( result, 3 ) );
+  ASSERT( 0x649d11c4U == uint256_get_bits( result, 4 ) );
+  ASSERT( 0x64f11534U == uint256_get_bits( result, 5 ) );
+  ASSERT( 0x4123742cU == uint256_get_bits( result, 6 ) );
+  ASSERT( 0x1035cdfcU == uint256_get_bits( result, 7 ) );
+}
+
+void get_bits_complex_case_2() {
+  UInt256 result;
+
+  result.data[7] = 0x11e4eb69U;
+  result.data[6] = 0x3762fd3fU;
+  result.data[5] = 0xa50bbadbU;
+  result.data[4] = 0xc7ec76bcU;
+  result.data[3] = 0x1f4dba8aU;
+  result.data[2] = 0xc139f393U;
+  result.data[1] = 0x343cbd95U;
+  result.data[0] = 0xcb3f7471U;
+
+  ASSERT( 0x11e4eb69U == uint256_get_bits( result, 7 ) );
+  ASSERT( 0x3762fd3fU == uint256_get_bits( result, 6 ) );
+  ASSERT( 0xa50bbadbU == uint256_get_bits( result, 5 ) );
+  ASSERT( 0xc7ec76bcU == uint256_get_bits( result, 4 ) );
+  ASSERT( 0x1f4dba8aU == uint256_get_bits( result, 3 ) );
+  ASSERT( 0xc139f393U == uint256_get_bits( result, 2 ) );
+  ASSERT( 0x343cbd95U == uint256_get_bits( result, 1 ) );
+  ASSERT( 0xcb3f7471U == uint256_get_bits( result, 0 ) );
+}
+
+void get_bits_complex_case_3() {
+  UInt256 result;
+
+  result.data[7] = 0x84cb5f8U;
+  result.data[6] = 0x629be339U;
+  result.data[5] = 0x9567e7d8U;
+  result.data[4] = 0xc54bc839U;
+  result.data[3] = 0xd4f67e72U;
+  result.data[2] = 0x733b182cU;
+  result.data[1] = 0x37164d5dU;
+  result.data[0] = 0x230abbb8U;
+
+  ASSERT( 0x230abbb8U == uint256_get_bits( result, 0 ) );
+  ASSERT( 0x37164d5dU == uint256_get_bits( result, 1 ) );
+  ASSERT( 0x733b182cU == uint256_get_bits( result, 2 ) );
+  ASSERT( 0xd4f67e72U == uint256_get_bits( result, 3 ) );
+  ASSERT( 0xc54bc839U == uint256_get_bits( result, 4 ) );
+  ASSERT( 0x9567e7d8U == uint256_get_bits( result, 5 ) );
+  ASSERT( 0x629be339U == uint256_get_bits( result, 6 ) );
+  ASSERT( 0x84cb5f8U == uint256_get_bits( result, 7 ) );
+}
+
+void get_bits_complex_case_4() {
+  UInt256 result;
+
+  result.data[0] = 0x906cbfd3U;
+  result.data[1] = 0x7e929ca9U;
+  result.data[2] = 0x19c8efcaU;
+  result.data[3] = 0xb43fd12U;
+  result.data[4] = 0x00000000U;
+  result.data[5] = 0x00000000U;
+  result.data[6] = 0x00000000U;
+  result.data[7] = 0x00000000U;
+
+  ASSERT( 0x906cbfd3U == uint256_get_bits( result, 0 ) );
+  ASSERT( 0x7e929ca9U == uint256_get_bits( result, 1 ) );
+  ASSERT( 0x19c8efcaU == uint256_get_bits( result, 2 ) );
+  ASSERT( 0xb43fd12U == uint256_get_bits( result, 3 ) );
+  ASSERT( 0x00000000U == uint256_get_bits( result, 4 ) );
+  ASSERT( 0x00000000U == uint256_get_bits( result, 5 ) );
+  ASSERT( 0x00000000U == uint256_get_bits( result, 6 ) );
+  ASSERT( 0x00000000U == uint256_get_bits( result, 7 ) );
+}
+
+void get_bits_outside_index_range() {
+  UInt256 result;
+
+  result.data[0] = 0x906cbfd3U;
+  result.data[1] = 0x7e929ca9U;
+  result.data[2] = 0x19c8efcaU;
+  result.data[3] = 0xb43fd12U;
+  result.data[4] = 0x00000000U;
+  result.data[5] = 0x00000000U;
+  result.data[6] = 0x00000000U;
+  result.data[7] = 0x00000000U;
+
+  ASSERT( 0 == uint256_get_bits( result, 8 ) );
 }

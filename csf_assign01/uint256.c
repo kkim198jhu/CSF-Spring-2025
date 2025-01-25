@@ -257,7 +257,7 @@ UInt256 uint256_lshift( UInt256 val, unsigned shift ) {
     result.data[i] = 0;
   }
 
-  for (int i = 0; i < 8 - arrShift; ++i) {
+  for (unsigned int i = 0; i < 8 - (arrShift); ++i) {
     // Move over the front portion of the "chunks"
     result.data[i + arrShift] |= val.data[i] << bitShift;
     if (bitShift != 0 && (i + arrShift) < 8) {
