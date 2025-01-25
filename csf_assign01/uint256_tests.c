@@ -50,6 +50,13 @@ void test_neg_overflow( TestObjs *objs );
 void test_mul( TestObjs *objs );
 void test_lshift( TestObjs *objs );
 
+//Add Unit Tests
+void test_add_complex_1();
+void test_add_complex_2();
+void test_add_complex_3();
+void test_add_left_num_zero();
+void test_add_right_num_zero();
+
 int main( int argc, char **argv ) {
   if ( argc > 1 )
     tctest_testname_to_execute = argv[1];
@@ -68,6 +75,13 @@ int main( int argc, char **argv ) {
   TEST( test_neg_overflow );
   TEST( test_mul );
   TEST( test_lshift );
+
+  //Unit Test For Add
+  TEST( test_add_complex_1 );
+  TEST( test_add_complex_2 );
+  TEST( test_add_complex_3 );
+  TEST( test_add_left_num_zero );
+  TEST( test_add_right_num_zero );
 
   TEST_FINI();
 }
@@ -332,4 +346,154 @@ void test_lshift( TestObjs *objs ) {
     result = uint256_lshift( val, 50U );
     ASSERT_SAME( expected, result );
   }
+}
+
+void test_add_complex_1() {
+  UInt256 left, right, result;
+
+  left.data[0] = 0xd5eb740cU;
+  left.data[1] = 0xfe4b02d4U;
+  left.data[2] = 0x9ad2396cU;
+  left.data[3] = 0x40e38ee2U;
+  left.data[4] = 0x1040b2e1U;
+  left.data[5] = 0x540c5c5cU;
+  left.data[6] = 0x6dc14ce5U;
+  left.data[7] = 0x8c08cffU;
+  right.data[0] = 0x2e725ed9U;
+  right.data[1] = 0x177d7f1fU;
+  right.data[2] = 0xd0c68a5dU;
+  right.data[3] = 0x3d3d8a81U;
+  right.data[4] = 0xe8271dd8U;
+  right.data[5] = 0x8d7aa2d8U;
+  right.data[6] = 0x28f44be7U;
+  right.data[7] = 0xd94b5d7U;
+  result = uint256_add(left, right);
+  ASSERT(0x045dd2e5U == result.data[0]);
+  ASSERT(0x15c881f4U == result.data[1]);
+  ASSERT(0x6b98c3caU == result.data[2]);
+  ASSERT(0x7e211964U == result.data[3]);
+  ASSERT(0xf867d0b9U == result.data[4]);
+  ASSERT(0xe186ff34U == result.data[5]);
+  ASSERT(0x96b598ccU == result.data[6]);
+  ASSERT(0x165542d6U == result.data[7]);
+}
+
+void test_add_complex_2() {
+  UInt256 left, right, result;
+
+  left.data[0] = 0xbb014251U;
+  left.data[1] = 0x714d3bc2U;
+  left.data[2] = 0x0d8613f8U;
+  left.data[3] = 0xe86adf9fU;
+  left.data[4] = 0x44263516U;
+  left.data[5] = 0xb40277b9U;
+  left.data[6] = 0x204e2445U;
+  left.data[7] = 0x7488969U;
+  right.data[0] = 0xc849f5f9U;
+  right.data[1] = 0x6fae8739U;
+  right.data[2] = 0x9400b660U;
+  right.data[3] = 0x0f5e0e46U;
+  right.data[4] = 0x76915641U;
+  right.data[5] = 0xff41ea2eU;
+  right.data[6] = 0x9fd1e136U;
+  right.data[7] = 0x6de797U;
+  result = uint256_add(left, right);
+  ASSERT(0x834b384aU == result.data[0]);
+  ASSERT(0xe0fbc2fcU == result.data[1]);
+  ASSERT(0xa186ca58U == result.data[2]);
+  ASSERT(0xf7c8ede5U == result.data[3]);
+  ASSERT(0xbab78b57U == result.data[4]);
+  ASSERT(0xb34461e7U == result.data[5]);
+  ASSERT(0xc020057cU == result.data[6]);
+  ASSERT(0x7b67100U == result.data[7]);
+}
+
+void test_add_complex_3() {
+  UInt256 left, right, result;
+
+  left.data[0] = 0xf375c6c4U;
+  left.data[1] = 0x43fc553fU;
+  left.data[2] = 0x949cad29U;
+  left.data[3] = 0xcbe95d8dU;
+  left.data[4] = 0xe00dc260U;
+  left.data[5] = 0xcc028489U;
+  left.data[6] = 0xc86f96c6U;
+  left.data[7] = 0x58c7da6U;
+  right.data[0] = 0x4eba22c4U;
+  right.data[1] = 0xbcb1f405U;
+  right.data[2] = 0xb0a0b36cU;
+  right.data[3] = 0xbb5b3329U;
+  right.data[4] = 0xfb476505U;
+  right.data[5] = 0x78573504U;
+  right.data[6] = 0xedebfdd2U;
+  right.data[7] = 0x5c97c1cU;
+  result = uint256_add(left, right);
+  ASSERT(0x422fe988U == result.data[0]);
+  ASSERT(0x00ae4945U == result.data[1]);
+  ASSERT(0x453d6096U == result.data[2]);
+  ASSERT(0x874490b7U == result.data[3]);
+  ASSERT(0xdb552766U == result.data[4]);
+  ASSERT(0x4459b98eU == result.data[5]);
+  ASSERT(0xb65b9499U == result.data[6]);
+  ASSERT(0xb55f9c3U == result.data[7]);
+}
+
+void test_add_left_num_zero() {
+  UInt256 left, right, result;
+
+  left.data[0] = 0xf375c6c4U;
+  left.data[1] = 0x43fc553fU;
+  left.data[2] = 0x949cad29U;
+  left.data[3] = 0xcbe95d8dU;
+  left.data[4] = 0xe00dc260U;
+  left.data[5] = 0xcc028489U;
+  left.data[6] = 0xc86f96c6U;
+  left.data[7] = 0x58c7da6U;
+  right.data[0] = 0x00000000U;
+  right.data[1] = 0x00000000U;
+  right.data[2] = 0x00000000U;
+  right.data[3] = 0x00000000U;
+  right.data[4] = 0x00000000U;
+  right.data[5] = 0x00000000U;
+  right.data[6] = 0x00000000U;
+  right.data[7] = 0x00000000U;
+  result = uint256_add(left, right);
+  ASSERT(0xf375c6c4U == result.data[0]);
+  ASSERT(0x43fc553fU == result.data[1]);
+  ASSERT(0x949cad29U == result.data[2]);
+  ASSERT(0xcbe95d8dU == result.data[3]);
+  ASSERT(0xe00dc260U == result.data[4]);
+  ASSERT(0xcc028489U == result.data[5]);
+  ASSERT(0xc86f96c6U == result.data[6]);
+  ASSERT(0x58c7da6U == result.data[7]);
+}
+
+void test_add_right_num_zero() {
+  UInt256 left, right, result;
+
+  right.data[0] = 0xf375c6c4U;
+  right.data[1] = 0x43fc553fU;
+  right.data[2] = 0x949cad29U;
+  right.data[3] = 0xcbe95d8dU;
+  right.data[4] = 0xe00dc260U;
+  right.data[5] = 0xcc028489U;
+  right.data[6] = 0xc86f96c6U;
+  right.data[7] = 0x58c7da6U;
+  left.data[0] = 0x00000000U;
+  left.data[1] = 0x00000000U;
+  left.data[2] = 0x00000000U;
+  left.data[3] = 0x00000000U;
+  left.data[4] = 0x00000000U;
+  left.data[5] = 0x00000000U;
+  left.data[6] = 0x00000000U;
+  left.data[7] = 0x00000000U;
+  result = uint256_add(left, right);
+  ASSERT(0xf375c6c4U == result.data[0]);
+  ASSERT(0x43fc553fU == result.data[1]);
+  ASSERT(0x949cad29U == result.data[2]);
+  ASSERT(0xcbe95d8dU == result.data[3]);
+  ASSERT(0xe00dc260U == result.data[4]);
+  ASSERT(0xcc028489U == result.data[5]);
+  ASSERT(0xc86f96c6U == result.data[6]);
+  ASSERT(0x58c7da6U == result.data[7]);
 }
