@@ -227,13 +227,17 @@ UInt256 uint256_negate( UInt256 val ) {
 UInt256 uint256_mul( UInt256 left, UInt256 right ) {
   UInt256 product;
 
+  // Initialize product
   for (int i = 0; i < 8; i ++){
     product.data[i] = 0;
   }
 
   for (int i = 0; i < 256; ++i) {
+    // Check if bit is set to 1
     if (uint256_is_bit_set(left, i)) {
+      // Left shift right by i bits
       UInt256 shifted = uint256_lshift(right, i);
+      // Update product by adding the newly computed term
       product = uint256_add(product, shifted);
     }
   }
@@ -243,20 +247,24 @@ UInt256 uint256_mul( UInt256 left, UInt256 right ) {
 UInt256 uint256_lshift( UInt256 val, unsigned shift ) {
   assert( shift < 256 );
   UInt256 result = {0};
+
+  // Calculate number of "chunks" to shift and the residual shifts
   unsigned arrShift = shift / 32;
   unsigned bitShift = shift % 32;
 
+  // Initialize result
   for (int i = 0; i < 8; i ++){
     result.data[i] = 0;
   }
 
   for (int i = 0; i < 8 - arrShift; ++i) {
+    // Move over the front portion of the "chunks"
     result.data[i + arrShift] |= val.data[i] << bitShift;
     if (bitShift != 0 && (i + arrShift) < 8) {
+      // Add on the portion that should be carried over to the next "chunk"
       result.data[i + arrShift + 1] |= val.data[i] >> (32 - bitShift);
     }
   }
-
   
   return result;
 }
