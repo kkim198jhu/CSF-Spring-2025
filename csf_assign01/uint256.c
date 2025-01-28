@@ -35,77 +35,71 @@ UInt256 uint256_create( const uint32_t data[8] ) {
   return result;
 }
 
-// Create a UInt256 value from a string of hexadecimal digits.
-UInt256 uint256_create_from_hex( const char *hex ) {
-  UInt256 result = uint256_create_from_u32(0);
-  int length = strlen(hex);
-  char revStr[length + 1];
-  strcpy (revStr, hex);
-
+//Reverses the string
+void reverseStr (char* originalStr){
+  int length = strlen(originalStr);
+  
   //Reverse the string 
   int j = length - 1;
   char temp;
   for (int i = 0; i < length/2; i++){
-    temp = revStr[j];
-    revStr[j] = revStr[i];
-    revStr[i] = temp;
+    temp = originalStr[j];
+    originalStr[j] = originalStr[i];
+    originalStr[i] = temp;
     j--;
   }
+}
 
-  //Set the length to the max which is 64 if it is over
-  if (length > 64) {
-    length = 64;
-  }
-
-  //Intialize the temp string
-  char tempStr[9];
-  for (int i = 0; i < 8; i ++){
-    tempStr[i] = '\0';
-  }
-  tempStr[8] = '\0';
-  int filledBuckets = 0;
-  unsigned int tempNum;
-  int tracker = 0;
-  char * endPtr;
-
-  //Sets the hex to a decimal
+//Sets all the values equal to terminator character
+void resetStr (char* originalStr, int length){
   for (int i = 0; i < length; i++){
+    originalStr[i] = '\0';
+  }
+}
+
+//Gets the values from hex and assign them to result
+void assignFromHex(uint32_t * result, int length, char * revStr){
+  //Counting Measures
+  int filledBuckets = 0;
+  int tracker = 0;
+  //Sets up arguements for strtoul
+  char * endPtr; 
+  char tempStr[9]; //Intialize the temp string
+  resetStr(tempStr, 9);
+  for (int i = 0; i < length; i++){ //Loops through in factors of 8 
     //Checks for each 32 bit part of the array and assign it correctly 
     if (tracker == 8){
       tracker = 0;
-      
-      //Reverse the string 
-      j = 7;
-      for (int k = 0; k < 4; k++){
-        temp = tempStr[j];
-        tempStr[j] = tempStr[k];
-        tempStr[k] = temp;
-        j--;
-      }
-
-      tempNum = strtoul(tempStr, &endPtr, 16);
-      result.data[filledBuckets] = tempNum;
-      filledBuckets++;
-      for (int i = 0; i < 8; i ++){
-        tempStr[i] = '\0';
-      }
+      reverseStr(tempStr);
+      result[filledBuckets++] = strtoul(tempStr, &endPtr, 16);
+      resetStr(tempStr, 8);
     }
-    tempStr[tracker] = revStr[i];
-    tracker++;
+    tempStr[tracker++] = revStr[i];
   }
+  reverseStr(tempStr); //Upload the last bucket
+  result[filledBuckets] = strtoul(tempStr, &endPtr, 16);
+}
 
-  j = tracker - 1;
-  for (int i = 0; i < tracker/2; i++){
-    temp = tempStr[j];
-    tempStr[j] = tempStr[i];
-    tempStr[i] = temp;
-    j--;
+// Create a UInt256 value from a string of hexadecimal digits.
+UInt256 uint256_create_from_hex( const char *hex ) {
+  int length = strlen(hex);
+  char revStr[length + 1];
+  strcpy(revStr, hex);
+  reverseStr(revStr);
+
+  //Set up the storage of values
+  uint32_t result[8];
+  for (int i = 0; i < 8; i++){
+    result[i] = 0x00000000U;
   }
+  
+  //Set the length to the max which is 64 if it is over
+  length = (length > 64) ? 64 : length; 
 
-  //Upload the last bucket
-  tempNum = strtoul(tempStr, &endPtr, 16);
-  result.data[filledBuckets] = tempNum;
-  return result;
+  //Gets the values from hex
+  assignFromHex (result, length, revStr);
+
+  return uint256_create(result);
 }
 
 // Return a dynamically-allocated string of hex digits representing the
@@ -115,14 +109,11 @@ char *uint256_format_as_hex( UInt256 val ) {
   hex[0] = '\0';
   char tempStr[9];
   int shouldBreak = 0;
-
-  //Goes through each 
-  for (int i = 7; i >= 0; i--){
+  for (int i = 7; i >= 0; i--){ //Goes through each 
     if (val.data[i] == 0) {
       continue;
     }
-
-    if (shouldBreak == 0){
+    if (shouldBreak == 0){ //Finds the greatest value then checks for overflow
       sprintf(tempStr, "%x", val.data[i]);
       shouldBreak = 1;
     } else {
@@ -130,12 +121,8 @@ char *uint256_format_as_hex( UInt256 val ) {
     }
     strcat(hex, tempStr);
   }
-
   //0 case i.e. only edge case
-  if(hex[0] == '\0'){
-    hex[0] = '0';
-    hex[1] = '\0';
-  }
+  if (hex[0] == '\0') hex[0] = '0', hex[1] = '\0';
   return hex;
 }
 
@@ -166,29 +153,21 @@ UInt256 uint256_add( UInt256 left, UInt256 right ) {
   UInt256 sum;
   unsigned int tempSum = 0;
   int carryOver = 0;
-
-  // Goes over each bucket
-  for (int i = 0; i < 8; i++){
+  for (int i = 0; i < 8; i++){ // Goes over each bucket
     // Finds the sum of the two combined together
     tempSum = left.data[i] + right.data[i];
-
-    // Carries over one more
-    if (carryOver == 1) {
+    if (carryOver == 1) { // Carries over one more
       tempSum = tempSum + 1;
     } 
-
     // Checks to see which one has a bigger value and then checks if it overloads
     carryOver = 0;
     if (left.data[i] > right.data[i]){
       if (tempSum < left.data[i]) {
         carryOver = 1;
       }
-    } else {
-      if (tempSum < right.data[i]) {
-        carryOver = 1;
-      }
+    } else if (tempSum < right.data[i]){
+      carryOver = 1;
     }
-
     // Adds the overloaded or non-overloaded value to the corresponding bucket
     sum.data[i] = tempSum;
   }
@@ -220,9 +199,7 @@ UInt256 uint256_negate( UInt256 val ) {
   // Create one using previous func and add it
   UInt256 one = uint256_create_from_u32(1);
   result = uint256_add(result, one);
-      for (int i = 7; i >= 0; --i) {
-        printf("Chunk %d: 0x%08X\n", i, result.data[i]);
-    }
+
   //return uint256_add(result, one);
   return result;
 }
