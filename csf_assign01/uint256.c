@@ -219,7 +219,12 @@ UInt256 uint256_negate( UInt256 val ) {
 
   // Create one using previous func and add it
   UInt256 one = uint256_create_from_u32(1);
-  return uint256_add(result, one);
+  result = uint256_add(result, one);
+      for (int i = 7; i >= 0; --i) {
+        printf("Chunk %d: 0x%08X\n", i, result.data[i]);
+    }
+  //return uint256_add(result, one);
+  return result;
 }
 
 
@@ -265,6 +270,6 @@ UInt256 uint256_lshift( UInt256 val, unsigned shift ) {
       result.data[i + arrShift + 1] |= val.data[i] >> (32 - bitShift);
     }
   }
-  
+
   return result;
 }

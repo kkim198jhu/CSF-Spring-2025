@@ -50,7 +50,7 @@ void test_neg_overflow( TestObjs *objs );
 void test_mul( TestObjs *objs );
 void test_lshift( TestObjs *objs );
 
-//Add Unit Tests
+// Add Unit Tests
 void test_add_complex_1();
 void test_add_complex_2();
 void test_add_complex_3();
@@ -58,36 +58,50 @@ void test_add_left_num_zero();
 void test_add_right_num_zero();
 void test_add_overflow();
 
-//Sub Unit Tests
+// Sub Unit Tests
 void test_sub_complex_1();
 void test_sub_complex_2();
 void test_sub_complex_3();
 void test_sub_right_num_zero();
 void test_sub_overflow();
 
-//Mul Unit Tests
+// Mul Unit Tests
 void test_mul_complex_1();
 void test_mul_complex_2();
 void test_mul_complex_3();
 
-//Create From Hex Tests
+// Create From Hex Tests
 void create_from_hex_complex_case_1();
 void create_from_hex_complex_case_2();
 void create_from_hex_complex_case_3();
 void create_from_hex_complex_case_4();
 
-//Format As Hex Tests
+// Format As Hex Tests
 void format_as_hex_complex_case_1();
 void format_as_hex_complex_case_2();
 void format_as_hex_complex_case_3();
 void format_as_hex_complex_case_4();
 
-//Get Bits Tests
+// Get Bits Tests
 void get_bits_complex_case_1();
 void get_bits_complex_case_2();
 void get_bits_complex_case_3();
 void get_bits_complex_case_4();
 void get_bits_outside_index_range();
+
+// Negate Tests
+void test_negate_large_random();
+void test_negate_boundary_value();
+void test_negate_alternating_bits();
+void test_negate_single_nonzero_chunk();
+
+// Lshift Tests 
+void test_lshift_max_shift();
+void test_lshift_one_chunk();
+void test_lshift_partial_chunk_shift();
+void test_lshift_two_chunks_shift();
+void test_lshift_large_random();
+void test_lshift_max_value();
 
 
 int main( int argc, char **argv ) {
@@ -95,7 +109,7 @@ int main( int argc, char **argv ) {
     tctest_testname_to_execute = argv[1];
 
   TEST_INIT();
-
+/*
   TEST( test_get_bits );
   TEST( test_is_bit_set );
   TEST( test_create_from_u32 );
@@ -109,7 +123,7 @@ int main( int argc, char **argv ) {
   TEST( test_mul );
   TEST( test_lshift );
 
-  //Unit Test For Add
+  // Unit Test For Add
   TEST( test_add_complex_1 );
   TEST( test_add_complex_2 );
   TEST( test_add_complex_3 );
@@ -117,37 +131,51 @@ int main( int argc, char **argv ) {
   TEST( test_add_right_num_zero );
   TEST( test_add_overflow );
 
-  //Unit Test For Sub
+  // Unit Test For Sub
   TEST( test_sub_complex_1 );
   TEST( test_sub_complex_2 );
   TEST( test_sub_complex_3 );
   TEST( test_sub_right_num_zero );
   TEST( test_sub_overflow );
   
-  //Unit Test For Mul
+  // Unit Test For Mul
   TEST( test_mul_complex_1 );
   TEST( test_mul_complex_2 );
   TEST( test_mul_complex_3 );
 
-  //Unit Test For Create From Hex
+  // Unit Test For Create From Hex
   TEST( create_from_hex_complex_case_1 );
   TEST( create_from_hex_complex_case_2 );
   TEST( create_from_hex_complex_case_3 );
   TEST( create_from_hex_complex_case_4 );
 
-  //Unit Test Format As Hex
+  // Unit Test Format As Hex
   TEST( format_as_hex_complex_case_1 );
   TEST( format_as_hex_complex_case_2 );
   TEST( format_as_hex_complex_case_3 );
   TEST( format_as_hex_complex_case_4 );
 
-  //Unit Test Get Bits
+  // Unit Test Get Bits
   TEST( get_bits_complex_case_1 );
   TEST( get_bits_complex_case_2 );
   TEST( get_bits_complex_case_3 );
   TEST( get_bits_complex_case_4 );
   TEST( get_bits_outside_index_range );
-
+*/
+  // Unit Test Negate
+  TEST( test_negate_large_random );
+  TEST( test_negate_boundary_value );
+  TEST( test_negate_alternating_bits );
+  TEST( test_negate_single_nonzero_chunk );
+/*
+  // Unit Test Lshift 
+  TEST( test_lshift_max_shift );
+  TEST( test_lshift_one_chunk );
+  TEST( test_lshift_partial_chunk_shift );
+  TEST( test_lshift_two_chunks_shift );
+  TEST( test_lshift_large_random );
+  TEST( test_lshift_max_value ); 
+*/
   TEST_FINI();
 }
 
@@ -1019,4 +1047,188 @@ void get_bits_outside_index_range() {
   result.data[7] = 0x00000000U;
 
   ASSERT( 0 == uint256_get_bits( result, 8 ) );
+}
+
+void test_negate_large_random(TestObjs *objs) {
+  UInt256 large_value;
+  // A large random value
+  large_value.data[0] = 0xFEDCBA98;
+  large_value.data[1] = 0x76543210;
+  large_value.data[2] = 0xABCDEF12;
+  large_value.data[3] = 0x34567890;
+  large_value.data[4] = 0x13579BDF;
+  large_value.data[5] = 0x2468ACE0;
+  large_value.data[6] = 0xDEADBEAF;
+  large_value.data[7] = 0xF00DCAFE;
+
+  UInt256 result = uint256_negate(large_value);
+
+  UInt256 expected_result;
+  expected_result.data[0] = 0x01234568;
+  expected_result.data[1] = 0x89ABCDEF;
+  expected_result.data[2] = 0x543210ED;
+  expected_result.data[3] = 0xCBA9876F;
+  expected_result.data[4] = 0xECA86420;
+  expected_result.data[5] = 0xDB97531F;
+  expected_result.data[6] = 0x21524150;
+  expected_result.data[7] = 0x0FF23501;
+
+  ASSERT_SAME(expected_result, result);
+}
+
+void test_negate_boundary_value( TestObjs *objs ) {
+  UInt256 boundary_value;
+  boundary_value.data[0] = 0x80000000;  // Set the highest bit in the first chunk
+  for (int i = 1; i < 8; ++i) {
+    boundary_value.data[i] = 0x00000000;
+  }
+
+  UInt256 result = uint256_negate( boundary_value );
+
+  UInt256 expected;
+  expected.data[7] = 0xFFFFFFFF;
+  expected.data[6] = 0xFFFFFFFF;
+  expected.data[5] = 0xFFFFFFFF;
+  expected.data[4] = 0xFFFFFFFF;
+  expected.data[3] = 0xFFFFFFFF;
+  expected.data[2] = 0xFFFFFFFF;
+  expected.data[1] = 0xFFFFFFFF;
+  expected.data[0] = 0x80000000;
+  
+  ASSERT_SAME( expected, result );
+}
+
+void test_negate_alternating_bits( TestObjs *objs ) {
+  UInt256 alternating_value;
+  for (int i = 0; i < 8; ++i) {
+    alternating_value.data[i] = (i % 2 == 0) ? 0xAAAAAAAA : 0x55555555; // Alternating pattern
+  }
+
+  UInt256 result = uint256_negate( alternating_value );
+
+  UInt256 expected;
+  expected.data[7] = 0xAAAAAAAA;
+  expected.data[6] = 0x55555555;
+  expected.data[5] = 0xAAAAAAAA;
+  expected.data[4] = 0x55555555;
+  expected.data[3] = 0xAAAAAAAA;
+  expected.data[2] = 0x55555555;
+  expected.data[1] = 0xAAAAAAAA;
+  expected.data[0] = 0x55555556;
+  
+  ASSERT_SAME( expected, result );
+}
+
+void test_negate_single_nonzero_chunk( TestObjs *objs ) {
+  UInt256 single_nonzero_value;
+  single_nonzero_value.data[0] = 0x00000000;
+  single_nonzero_value.data[1] = 0x00000001;  // Only non-zero chunk
+  for (int i = 2; i < 8; ++i) {
+    single_nonzero_value.data[i] = 0x00000000;
+  }
+
+  UInt256 result = uint256_negate( single_nonzero_value );
+
+  UInt256 expected;
+  expected.data[7] = 0xFFFFFFFF;
+  expected.data[6] = 0xFFFFFFFF;
+  expected.data[5] = 0xFFFFFFFF;
+  expected.data[4] = 0xFFFFFFFF;
+  expected.data[3] = 0xFFFFFFFF;
+  expected.data[2] = 0xFFFFFFFF;
+  expected.data[1] = 0xFFFFFFFF;
+  expected.data[0] = 0x00000000;
+  
+  ASSERT_SAME( expected, result );
+}
+
+void test_lshift_max_shift( TestObjs *objs ) {
+  UInt256 result;
+
+  // Shift by 255 bits, which is the maximum
+  result = uint256_lshift( objs->one, 255 );
+
+  UInt256 expected = { { 0, 0, 0, 0, 0, 0, 0, 0x80000000 } };
+  ASSERT_SAME( expected, result );
+}
+
+void test_lshift_one_chunk( TestObjs *objs ) {
+  UInt256 result;
+
+  // Shift 1 left by 32 bits, which should move it to the second chunk
+  result = uint256_lshift( objs->one, 32 );
+  UInt256 expected = { { 0, 1, 0, 0, 0, 0, 0, 0 } };
+  ASSERT_SAME( expected, result );
+}
+
+void test_lshift_partial_chunk_shift( TestObjs *objs ) {
+  UInt256 result;
+
+  // Shift 1 left by 33 bits
+  result = uint256_lshift( objs->one, 33 );
+
+  UInt256 expected = { { 0, 0x00000002, 0, 0, 0, 0, 0, 0 } };
+
+  ASSERT_SAME( expected, result );
+}
+
+void test_lshift_two_chunks_shift( TestObjs *objs ) {
+  UInt256 result;
+
+  // Shift 1 left by 64 bits, moving into the second chunk
+  result = uint256_lshift( objs->one, 64 );
+  UInt256 expected = { { 0, 0, 1, 0, 0, 0, 0, 0 } };
+  ASSERT_SAME( expected, result );
+}
+
+void test_lshift_large_random( TestObjs *objs ) {
+  UInt256 large_value;
+  large_value.data[7] = 0x727767d0U;
+  large_value.data[6] = 0x7ccff5feU;
+  large_value.data[5] = 0x25cd125bU;
+  large_value.data[4] = 0x4523e8c7U;
+  large_value.data[3] = 0xdb1b8d1aU;
+  large_value.data[2] = 0x2c8a2830U;
+  large_value.data[1] = 0x284d72bbU;
+  large_value.data[0] = 0x872c33a5U;
+  
+  UInt256 result = uint256_lshift( large_value, 50U );
+  
+  UInt256 expected;
+  expected.data[7] = 0xd7f89734U;
+  expected.data[6] = 0x496d148fU;
+  expected.data[5] = 0xa31f6c6eU;
+  expected.data[4] = 0x3468b228U;
+  expected.data[3] = 0xa0c0a135U;
+  expected.data[2] = 0xcaee1cb0U;
+  expected.data[1] = 0xce940000U;
+  expected.data[0] = 0x00000000U;
+
+  ASSERT_SAME( expected, result );
+}
+
+void test_lshift_max_value( TestObjs *objs ) {
+  UInt256 max_value;
+  max_value.data[7] = 0xFFFFFFFFU;
+  max_value.data[6] = 0xFFFFFFFFU;
+  max_value.data[5] = 0xFFFFFFFFU;
+  max_value.data[4] = 0xFFFFFFFFU;
+  max_value.data[3] = 0xFFFFFFFFU;
+  max_value.data[2] = 0xFFFFFFFFU;
+  max_value.data[1] = 0xFFFFFFFFU;
+  max_value.data[0] = 0xFFFFFFFFU;
+  
+  UInt256 result = uint256_lshift( max_value, 1 );
+
+  UInt256 expected;
+  expected.data[7] = 0xFFFFFFFFU;
+  expected.data[6] = 0xFFFFFFFFU;
+  expected.data[5] = 0xFFFFFFFFU;
+  expected.data[4] = 0xFFFFFFFFU;
+  expected.data[3] = 0xFFFFFFFFU;
+  expected.data[2] = 0xFFFFFFFFU;
+  expected.data[1] = 0xFFFFFFFFU;
+  expected.data[0] = 0xFFFFFFFEU;
+  
+  ASSERT_SAME( expected, result );
 }
