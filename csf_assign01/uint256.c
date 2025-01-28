@@ -35,7 +35,7 @@ UInt256 uint256_create( const uint32_t data[8] ) {
   return result;
 }
 
-//Reverses the string
+// Reverses the string
 void reverseStr (char* originalStr){
   int length = strlen(originalStr);
   
@@ -50,24 +50,24 @@ void reverseStr (char* originalStr){
   }
 }
 
-//Sets all the values equal to terminator character
+// Sets all the values equal to terminator character
 void resetStr (char* originalStr, int length){
   for (int i = 0; i < length; i++){
     originalStr[i] = '\0';
   }
 }
 
-//Gets the values from hex and assign them to result
+// Gets the values from hex and assign them to result
 void assignFromHex(uint32_t * result, int length, char * revStr){
-  //Counting Measures
+  // Counting Measures
   int filledBuckets = 0;
   int tracker = 0;
-  //Sets up arguements for strtoul
+  // Sets up arguements for strtoul
   char * endPtr; 
-  char tempStr[9]; //Intialize the temp string
+  char tempStr[9]; // Intialize the temp string
   resetStr(tempStr, 9);
-  for (int i = 0; i < length; i++){ //Loops through in factors of 8 
-    //Checks for each 32 bit part of the array and assign it correctly 
+  for (int i = 0; i < length; i++){ // Loops through in factors of 8 
+    // Checks for each 32 bit part of the array and assign it correctly 
     if (tracker == 8){
       tracker = 0;
       reverseStr(tempStr);
@@ -76,7 +76,7 @@ void assignFromHex(uint32_t * result, int length, char * revStr){
     }
     tempStr[tracker++] = revStr[i];
   }
-  reverseStr(tempStr); //Upload the last bucket
+  reverseStr(tempStr); // Upload the last bucket
   result[filledBuckets] = strtoul(tempStr, &endPtr, 16);
 }
 
@@ -87,16 +87,16 @@ UInt256 uint256_create_from_hex( const char *hex ) {
   strcpy(revStr, hex);
   reverseStr(revStr);
 
-  //Set up the storage of values
+  // Set up the storage of values
   uint32_t result[8];
   for (int i = 0; i < 8; i++){
     result[i] = 0x00000000U;
   }
   
-  //Set the length to the max which is 64 if it is over
+  // Set the length to the max which is 64 if it is over
   length = (length > 64) ? 64 : length; 
 
-  //Gets the values from hex
+  // Gets the values from hex
   assignFromHex (result, length, revStr);
 
   return uint256_create(result);
@@ -109,11 +109,11 @@ char *uint256_format_as_hex( UInt256 val ) {
   hex[0] = '\0';
   char tempStr[9];
   int shouldBreak = 0;
-  for (int i = 7; i >= 0; i--){ //Goes through each 
+  for (int i = 7; i >= 0; i--){ // Goes through each 
     if (val.data[i] == 0) {
       continue;
     }
-    if (shouldBreak == 0){ //Finds the greatest value then checks for overflow
+    if (shouldBreak == 0){ // Finds the greatest value then checks for overflow
       sprintf(tempStr, "%x", val.data[i]);
       shouldBreak = 1;
     } else {
@@ -121,7 +121,7 @@ char *uint256_format_as_hex( UInt256 val ) {
     }
     strcat(hex, tempStr);
   }
-  //0 case i.e. only edge case
+  // 0 case i.e. only edge case
   if (hex[0] == '\0') hex[0] = '0', hex[1] = '\0';
   return hex;
 }
@@ -200,7 +200,7 @@ UInt256 uint256_negate( UInt256 val ) {
   UInt256 one = uint256_create_from_u32(1);
   result = uint256_add(result, one);
 
-  //return uint256_add(result, one);
+  // return uint256_add(result, one);
   return result;
 }
 
