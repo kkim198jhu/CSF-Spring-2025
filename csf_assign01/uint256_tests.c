@@ -109,7 +109,7 @@ int main( int argc, char **argv ) {
     tctest_testname_to_execute = argv[1];
 
   TEST_INIT();
-/*
+
   TEST( test_get_bits );
   TEST( test_is_bit_set );
   TEST( test_create_from_u32 );
@@ -161,13 +161,13 @@ int main( int argc, char **argv ) {
   TEST( get_bits_complex_case_3 );
   TEST( get_bits_complex_case_4 );
   TEST( get_bits_outside_index_range );
-*/
+
   // Unit Test Negate
   TEST( test_negate_large_random );
   TEST( test_negate_boundary_value );
   TEST( test_negate_alternating_bits );
   TEST( test_negate_single_nonzero_chunk );
-/*
+
   // Unit Test Lshift 
   TEST( test_lshift_max_shift );
   TEST( test_lshift_one_chunk );
@@ -175,7 +175,7 @@ int main( int argc, char **argv ) {
   TEST( test_lshift_two_chunks_shift );
   TEST( test_lshift_large_random );
   TEST( test_lshift_max_value ); 
-*/
+
   TEST_FINI();
 }
 
@@ -896,6 +896,7 @@ void format_as_hex_complex_case_1() {
 
   char * strResults = uint256_format_as_hex(result);
   ASSERT( 0 == strcmp( strResults , "1035cdfc4123742c64f11534649d11c474ca2b48feeb9e315cd9bbe18f288110" ));
+  free(strResults);
 }
 
 void format_as_hex_complex_case_2() {
@@ -912,6 +913,7 @@ void format_as_hex_complex_case_2() {
 
   char * strResults = uint256_format_as_hex(result);
   ASSERT( 0 == strcmp( strResults, "11e4eb693762fd3fa50bbadbc7ec76bc1f4dba8ac139f393343cbd95cb3f7471" ));
+  free(strResults);
 }
 
 void format_as_hex_complex_case_3() {
@@ -928,6 +930,7 @@ void format_as_hex_complex_case_3() {
 
   char * strResults = uint256_format_as_hex(result);
   ASSERT( 0 == strcmp( strResults, "84cb5f8629be3399567e7d8c54bc839d4f67e72733b182c37164d5d230abbb8" ));
+  free(strResults);
 }
 
 void format_as_hex_complex_case_4() {
@@ -944,6 +947,7 @@ void format_as_hex_complex_case_4() {
 
   char * strResults = uint256_format_as_hex(result);
   ASSERT( 0 == strcmp(strResults, "b43fd1219c8efca7e929ca9906cbfd3" ));
+  free(strResults);
 }
 
 void get_bits_complex_case_1() {
@@ -1049,7 +1053,7 @@ void get_bits_outside_index_range() {
   ASSERT( 0 == uint256_get_bits( result, 8 ) );
 }
 
-void test_negate_large_random(TestObjs *objs) {
+void test_negate_large_random() {
   UInt256 large_value;
   // A large random value
   large_value.data[0] = 0xFEDCBA98;
@@ -1076,7 +1080,7 @@ void test_negate_large_random(TestObjs *objs) {
   ASSERT_SAME(expected_result, result);
 }
 
-void test_negate_boundary_value( TestObjs *objs ) {
+void test_negate_boundary_value() {
   UInt256 boundary_value;
   boundary_value.data[0] = 0x80000000;  // Set the highest bit in the first chunk
   for (int i = 1; i < 8; ++i) {
@@ -1098,7 +1102,7 @@ void test_negate_boundary_value( TestObjs *objs ) {
   ASSERT_SAME( expected, result );
 }
 
-void test_negate_alternating_bits( TestObjs *objs ) {
+void test_negate_alternating_bits() {
   UInt256 alternating_value;
   for (int i = 0; i < 8; ++i) {
     alternating_value.data[i] = (i % 2 == 0) ? 0xAAAAAAAA : 0x55555555; // Alternating pattern
@@ -1119,7 +1123,7 @@ void test_negate_alternating_bits( TestObjs *objs ) {
   ASSERT_SAME( expected, result );
 }
 
-void test_negate_single_nonzero_chunk( TestObjs *objs ) {
+void test_negate_single_nonzero_chunk() {
   UInt256 single_nonzero_value;
   single_nonzero_value.data[0] = 0x00000000;
   single_nonzero_value.data[1] = 0x00000001;  // Only non-zero chunk
@@ -1181,7 +1185,7 @@ void test_lshift_two_chunks_shift( TestObjs *objs ) {
   ASSERT_SAME( expected, result );
 }
 
-void test_lshift_large_random( TestObjs *objs ) {
+void test_lshift_large_random () {
   UInt256 large_value;
   large_value.data[7] = 0x727767d0U;
   large_value.data[6] = 0x7ccff5feU;
@@ -1207,7 +1211,7 @@ void test_lshift_large_random( TestObjs *objs ) {
   ASSERT_SAME( expected, result );
 }
 
-void test_lshift_max_value( TestObjs *objs ) {
+void test_lshift_max_value() {
   UInt256 max_value;
   max_value.data[7] = 0xFFFFFFFFU;
   max_value.data[6] = 0xFFFFFFFFU;
