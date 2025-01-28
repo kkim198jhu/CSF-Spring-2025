@@ -443,7 +443,7 @@ void test_lshift( TestObjs *objs ) {
 
 //A random addition provided by genfact.rb 
 void test_add_complex_1() {
-  UInt256 left, right, result;
+  UInt256 left, right, result, testResults;
 
   left.data[0] = 0xd5eb740cU;
   left.data[1] = 0xfe4b02d4U;
@@ -462,19 +462,22 @@ void test_add_complex_1() {
   right.data[6] = 0x28f44be7U;
   right.data[7] = 0xd94b5d7U;
   result = uint256_add(left, right);
-  ASSERT(0x045dd2e5U == result.data[0]);
-  ASSERT(0x15c881f4U == result.data[1]);
-  ASSERT(0x6b98c3caU == result.data[2]);
-  ASSERT(0x7e211964U == result.data[3]);
-  ASSERT(0xf867d0b9U == result.data[4]);
-  ASSERT(0xe186ff34U == result.data[5]);
-  ASSERT(0x96b598ccU == result.data[6]);
-  ASSERT(0x165542d6U == result.data[7]);
+
+  testResults.data[0] = 0x045dd2e5U;
+  testResults.data[1] = 0x15c881f4U;
+  testResults.data[2] = 0x6b98c3caU;
+  testResults.data[3] = 0x7e211964U;
+  testResults.data[4] = 0xf867d0b9U;
+  testResults.data[5] = 0xe186ff34U;
+  testResults.data[6] = 0x96b598ccU;
+  testResults.data[7] = 0x165542d6U;
+
+  ASSERT_SAME (result, testResults);
 }
 
 //A random addition provided by genfact.rb 
 void test_add_complex_2() {
-  UInt256 left, right, result;
+  UInt256 left, right, result, testResults;
 
   left.data[0] = 0xbb014251U;
   left.data[1] = 0x714d3bc2U;
@@ -493,19 +496,22 @@ void test_add_complex_2() {
   right.data[6] = 0x9fd1e136U;
   right.data[7] = 0x6de797U;
   result = uint256_add(left, right);
-  ASSERT(0x834b384aU == result.data[0]);
-  ASSERT(0xe0fbc2fcU == result.data[1]);
-  ASSERT(0xa186ca58U == result.data[2]);
-  ASSERT(0xf7c8ede5U == result.data[3]);
-  ASSERT(0xbab78b57U == result.data[4]);
-  ASSERT(0xb34461e7U == result.data[5]);
-  ASSERT(0xc020057cU == result.data[6]);
-  ASSERT(0x7b67100U == result.data[7]);
+
+  testResults.data[0] = 0x834b384aU;
+  testResults.data[1] = 0xe0fbc2fcU;
+  testResults.data[2] = 0xa186ca58U;
+  testResults.data[3] = 0xf7c8ede5U;
+  testResults.data[4] = 0xbab78b57U;
+  testResults.data[5] = 0xb34461e7U;
+  testResults.data[6] = 0xc020057cU;
+  testResults.data[7] = 0x7b67100U;
+
+  ASSERT_SAME (result, testResults);
 }
 
 //A random addition provided by genfact.rb 
 void test_add_complex_3() {
-  UInt256 left, right, result;
+  UInt256 left, right, result, testResults;
 
   left.data[0] = 0xf375c6c4U;
   left.data[1] = 0x43fc553fU;
@@ -524,19 +530,22 @@ void test_add_complex_3() {
   right.data[6] = 0xedebfdd2U;
   right.data[7] = 0x5c97c1cU;
   result = uint256_add(left, right);
-  ASSERT(0x422fe988U == result.data[0]);
-  ASSERT(0x00ae4945U == result.data[1]);
-  ASSERT(0x453d6096U == result.data[2]);
-  ASSERT(0x874490b7U == result.data[3]);
-  ASSERT(0xdb552766U == result.data[4]);
-  ASSERT(0x4459b98eU == result.data[5]);
-  ASSERT(0xb65b9499U == result.data[6]);
-  ASSERT(0xb55f9c3U == result.data[7]);
+
+  testResults.data[0] = 0x422fe988U;
+  testResults.data[1] = 0x00ae4945U;
+  testResults.data[2] = 0x453d6096U;
+  testResults.data[3] = 0x874490b7U;
+  testResults.data[4] = 0xdb552766U;
+  testResults.data[5] = 0x4459b98eU;
+  testResults.data[6] = 0xb65b9499U;
+  testResults.data[7] = 0xb55f9c3U;
+
+  ASSERT_SAME (result, testResults);
 }
 
 //Adding zero has any affect if zero is the left number
 void test_add_left_num_zero() {
-  UInt256 left, right, result;
+  UInt256 left, right, result, testResults;
 
   right.data[0] = 0xf375c6c4U;
   right.data[1] = 0x43fc553fU;
@@ -555,19 +564,22 @@ void test_add_left_num_zero() {
   left.data[6] = 0x00000000U;
   left.data[7] = 0x00000000U;
   result = uint256_add(left, right);
-  ASSERT(0xf375c6c4U == result.data[0]);
-  ASSERT(0x43fc553fU == result.data[1]);
-  ASSERT(0x949cad29U == result.data[2]);
-  ASSERT(0xcbe95d8dU == result.data[3]);
-  ASSERT(0xe00dc260U == result.data[4]);
-  ASSERT(0xcc028489U == result.data[5]);
-  ASSERT(0xc86f96c6U == result.data[6]);
-  ASSERT(0x58c7da6U == result.data[7]);
+
+  testResults.data[0] = 0xf375c6c4U;
+  testResults.data[1] = 0x43fc553fU;
+  testResults.data[2] = 0x949cad29U;
+  testResults.data[3] = 0xcbe95d8dU;
+  testResults.data[4] = 0xe00dc260U;
+  testResults.data[5] = 0xcc028489U;
+  testResults.data[6] = 0xc86f96c6U;
+  testResults.data[7] = 0x58c7da6U;
+
+  ASSERT_SAME (result, testResults);
 }
 
 //Adding zero has any affect if zero is the right number
 void test_add_right_num_zero() {
-  UInt256 left, right, result;
+  UInt256 left, right, result, testResults;
 
   left.data[0] = 0xf375c6c4U;
   left.data[1] = 0x43fc553fU;
@@ -586,14 +598,17 @@ void test_add_right_num_zero() {
   right.data[6] = 0x00000000U;
   right.data[7] = 0x00000000U;
   result = uint256_add(left, right);
-  ASSERT(0xf375c6c4U == result.data[0]);
-  ASSERT(0x43fc553fU == result.data[1]);
-  ASSERT(0x949cad29U == result.data[2]);
-  ASSERT(0xcbe95d8dU == result.data[3]);
-  ASSERT(0xe00dc260U == result.data[4]);
-  ASSERT(0xcc028489U == result.data[5]);
-  ASSERT(0xc86f96c6U == result.data[6]);
-  ASSERT(0x58c7da6U == result.data[7]);
+
+  testResults.data[0] = 0xf375c6c4U;
+  testResults.data[1] = 0x43fc553fU;
+  testResults.data[2] = 0x949cad29U;
+  testResults.data[3] = 0xcbe95d8dU;
+  testResults.data[4] = 0xe00dc260U;
+  testResults.data[5] = 0xcc028489U;
+  testResults.data[6] = 0xc86f96c6U;
+  testResults.data[7] = 0x58c7da6U;
+
+  ASSERT_SAME (result, testResults);
 }
 
 //Test Overflow With Addition
@@ -610,7 +625,7 @@ void test_add_overflow( TestObjs *objs ){
 
 //A random subtraction test provided by genfact.rb 
 void test_sub_complex_1() {
-  UInt256 left, right, result;
+  UInt256 left, right, result, testResults;
 
   left.data[0] = 0xca6a21efU;
   left.data[1] = 0x27e67f54U;
@@ -629,19 +644,22 @@ void test_sub_complex_1() {
   right.data[6] = 0xe92bdc1eU;
   right.data[7] = 0x8490062U;
   result = uint256_sub(left, right);
-  ASSERT(0x0cf2547eU == result.data[0]);
-  ASSERT(0x743fbda1U == result.data[1]);
-  ASSERT(0x496d7e19U == result.data[2]);
-  ASSERT(0xa5a3e8f6U == result.data[3]);
-  ASSERT(0x4ed5a0f8U == result.data[4]);
-  ASSERT(0xb361134dU == result.data[5]);
-  ASSERT(0xf07edad2U == result.data[6]);
-  ASSERT(0x75aec1dU == result.data[7]);
+
+  testResults.data[0] = 0x0cf2547eU;
+  testResults.data[1] = 0x743fbda1U;
+  testResults.data[2] = 0x496d7e19U;
+  testResults.data[3] = 0xa5a3e8f6U;
+  testResults.data[4] = 0x4ed5a0f8U;
+  testResults.data[5] = 0xb361134dU;
+  testResults.data[6] = 0xf07edad2U;
+  testResults.data[7] = 0x75aec1dU;
+
+  ASSERT_SAME (result, testResults);
 }
 
 //A random subtraction test provided by genfact.rb 
 void test_sub_complex_2() {
-  UInt256 left, right, result;
+  UInt256 left, right, result, testResults;
 
   left.data[0] = 0x2d2b6703U;
   left.data[1] = 0x1c4f0403U;
@@ -651,6 +669,7 @@ void test_sub_complex_2() {
   left.data[5] = 0x3ec662e6U;
   left.data[6] = 0xfb4282dcU;
   left.data[7] = 0xea52b76U;
+
   right.data[0] = 0x3349e8d7U;
   right.data[1] = 0x15fa1247U;
   right.data[2] = 0xbaa75846U;
@@ -660,19 +679,22 @@ void test_sub_complex_2() {
   right.data[6] = 0xb9561629U;
   right.data[7] = 0x19174d9U;
   result = uint256_sub(left, right);
-  ASSERT(0xf9e17e2cU == result.data[0]);
-  ASSERT(0x0654f1bbU == result.data[1]);
-  ASSERT(0x5327f0d4U == result.data[2]);
-  ASSERT(0xd04882ceU == result.data[3]);
-  ASSERT(0xdf2dfa47U == result.data[4]);
-  ASSERT(0xe7c2cde7U == result.data[5]);
-  ASSERT(0x41ec6cb2U == result.data[6]);
-  ASSERT(0xd13b69dU == result.data[7]);
+
+  testResults.data[0] = 0xf9e17e2cU;
+  testResults.data[1] = 0x0654f1bbU;
+  testResults.data[2] = 0x5327f0d4U;
+  testResults.data[3] = 0xd04882ceU;
+  testResults.data[4] = 0xdf2dfa47U;
+  testResults.data[5] = 0xe7c2cde7U;
+  testResults.data[6] = 0x41ec6cb2U;
+  testResults.data[7] = 0xd13b69dU;
+
+  ASSERT_SAME (result, testResults);
 }
 
 //A random subtraction test provided by genfact.rb 
 void test_sub_complex_3() {
-  UInt256 left, right, result;
+  UInt256 left, right, result, testResults;
 
   left.data[0] = 0xaec6b401U;
   left.data[1] = 0x0f634fb9U;
@@ -691,19 +713,22 @@ void test_sub_complex_3() {
   right.data[6] = 0x6b7c29dfU;
   right.data[7] = 0xb940e5eU;
   result = uint256_sub(left, right);
-  ASSERT(0x2ce91168U == result.data[0]);
-  ASSERT(0xf0ce9c43U == result.data[1]);
-  ASSERT(0x465a7a4bU == result.data[2]);
-  ASSERT(0x3932cfcdU == result.data[3]);
-  ASSERT(0xce6ab5cdU == result.data[4]);
-  ASSERT(0x0d7eb176U == result.data[5]);
-  ASSERT(0xa34ddafcU == result.data[6]);
-  ASSERT(0x1ff61fdU == result.data[7]);
+
+  testResults.data[0] = 0x2ce91168U;
+  testResults.data[1] = 0xf0ce9c43U;
+  testResults.data[2] = 0x465a7a4bU;
+  testResults.data[3] = 0x3932cfcdU;
+  testResults.data[4] = 0xce6ab5cdU;
+  testResults.data[5] = 0x0d7eb176U;
+  testResults.data[6] = 0xa34ddafcU;
+  testResults.data[7] = 0x1ff61fdU;
+
+  ASSERT_SAME (result, testResults);
 }
 
 //Subtracting a zero from a number to make sure that it doesn't affect it
 void test_sub_right_num_zero() {
-  UInt256 left, right, result;
+  UInt256 left, right, result, testResults;
 
   left.data[0] = 0xf375c6c4U;
   left.data[1] = 0x43fc553fU;
@@ -713,6 +738,7 @@ void test_sub_right_num_zero() {
   left.data[5] = 0xcc028489U;
   left.data[6] = 0xc86f96c6U;
   left.data[7] = 0x58c7da6U;
+
   right.data[0] = 0x00000000U;
   right.data[1] = 0x00000000U;
   right.data[2] = 0x00000000U;
@@ -721,15 +747,19 @@ void test_sub_right_num_zero() {
   right.data[5] = 0x00000000U;
   right.data[6] = 0x00000000U;
   right.data[7] = 0x00000000U;
+
   result = uint256_sub(left, right);
-  ASSERT(0xf375c6c4U == result.data[0]);
-  ASSERT(0x43fc553fU == result.data[1]);
-  ASSERT(0x949cad29U == result.data[2]);
-  ASSERT(0xcbe95d8dU == result.data[3]);
-  ASSERT(0xe00dc260U == result.data[4]);
-  ASSERT(0xcc028489U == result.data[5]);
-  ASSERT(0xc86f96c6U == result.data[6]);
-  ASSERT(0x58c7da6U == result.data[7]);
+
+  testResults.data[0] = 0xf375c6c4U;
+  testResults.data[1] = 0x43fc553fU;
+  testResults.data[2] = 0x949cad29U;
+  testResults.data[3] = 0xcbe95d8dU;
+  testResults.data[4] = 0xe00dc260U;
+  testResults.data[5] = 0xcc028489U;
+  testResults.data[6] = 0xc86f96c6U;
+  testResults.data[7] = 0x58c7da6U;
+
+  ASSERT_SAME (result, testResults);
 }
 
 //Subtracting a one from zero so that it overflows
@@ -741,7 +771,7 @@ void test_sub_overflow( TestObjs *objs ){
 
 //A random mul test provided by genfact.rb 
 void test_mul_complex_1() {
-  UInt256 left, right, result;
+  UInt256 left, right, result, testResults;
 
   left.data[0] = 0xab37b64fU;
   left.data[1] = 0xf24b5f61U;
@@ -760,19 +790,22 @@ void test_mul_complex_1() {
   right.data[6] = 0x00000000U;
   right.data[7] = 0x00000000U;
   result = uint256_mul(left, right);
-  ASSERT(0xdaee6555U == result.data[0]);
-  ASSERT(0x450d1496U == result.data[1]);
-  ASSERT(0xe300a67cU == result.data[2]);
-  ASSERT(0x3d36452cU == result.data[3]);
-  ASSERT(0x43e6d6daU == result.data[4]);
-  ASSERT(0x56074bf1U == result.data[5]);
-  ASSERT(0x52cfe079U == result.data[6]);
-  ASSERT(0x1f7f04U == result.data[7]);
+
+  testResults.data[0] = 0xdaee6555U;
+  testResults.data[1] = 0x450d1496U;
+  testResults.data[2] = 0xe300a67cU;
+  testResults.data[3] = 0x3d36452cU;
+  testResults.data[4] = 0x43e6d6daU;
+  testResults.data[5] = 0x56074bf1U;
+  testResults.data[6] = 0x52cfe079U;
+  testResults.data[7] = 0x1f7f04U;
+
+  ASSERT_SAME (result, testResults);
 }
 
 //A random mul test provided by genfact.rb 
 void test_mul_complex_2() {
-  UInt256 left, right, result;
+  UInt256 left, right, result, testResults;
 
   left.data[0] = 0xb47bbbe0U;
   left.data[1] = 0x4eae19e7U;
@@ -791,19 +824,22 @@ void test_mul_complex_2() {
   right.data[6] = 0x00000000U;
   right.data[7] = 0x00000000U;
   result = uint256_mul(left, right);
-  ASSERT(0x211d3820U == result.data[0]);
-  ASSERT(0x31482318U == result.data[1]);
-  ASSERT(0x17bce602U == result.data[2]);
-  ASSERT(0xe1970e1dU == result.data[3]);
-  ASSERT(0x8e5ca74cU == result.data[4]);
-  ASSERT(0xc9b4a718U == result.data[5]);
-  ASSERT(0xdb8a8f93U == result.data[6]);
-  ASSERT(0x55d8cfU == result.data[7]);
+
+  testResults.data[0] = 0x211d3820U;
+  testResults.data[1] = 0x31482318U;
+  testResults.data[2] = 0x17bce602U;
+  testResults.data[3] = 0xe1970e1dU;
+  testResults.data[4] = 0x8e5ca74cU;
+  testResults.data[5] = 0xc9b4a718U;
+  testResults.data[6] = 0xdb8a8f93U;
+  testResults.data[7] = 0x55d8cfU;
+
+  ASSERT_SAME (result, testResults);
 }
 
 //A random mul test provided by genfact.rb 
 void test_mul_complex_3() {
-  UInt256 left, right, result;
+  UInt256 left, right, result, testResults;
 
   left.data[0] = 0x86f06a81U;
   left.data[1] = 0x337fe2dfU;
@@ -822,14 +858,17 @@ void test_mul_complex_3() {
   right.data[6] = 0x00000000U;
   right.data[7] = 0x00000000U;
   result = uint256_mul(left, right);
-  ASSERT(0xcedb9b08U == result.data[0]);
-  ASSERT(0xf52766f5U == result.data[1]);
-  ASSERT(0x31a81728U == result.data[2]);
-  ASSERT(0x81071d31U == result.data[3]);
-  ASSERT(0x61f0dfdfU == result.data[4]);
-  ASSERT(0xe02ecae6U == result.data[5]);
-  ASSERT(0x492d8dd8U == result.data[6]);
-  ASSERT(0x1788a4U == result.data[7]);
+
+  testResults.data[0] = 0xcedb9b08U;
+  testResults.data[1] = 0xf52766f5U;
+  testResults.data[2] = 0x31a81728U;
+  testResults.data[3] = 0x81071d31U;
+  testResults.data[4] = 0x61f0dfdfU;
+  testResults.data[5] = 0xe02ecae6U;
+  testResults.data[6] = 0x492d8dd8U;
+  testResults.data[7] = 0x1788a4U;
+
+  ASSERT_SAME (result, testResults);
 }
 
 //Testing a random generated hex actual maps correctly
