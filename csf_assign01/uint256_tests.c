@@ -441,6 +441,7 @@ void test_lshift( TestObjs *objs ) {
   }
 }
 
+//A random addition provided by genfact.rb 
 void test_add_complex_1() {
   UInt256 left, right, result;
 
@@ -471,6 +472,7 @@ void test_add_complex_1() {
   ASSERT(0x165542d6U == result.data[7]);
 }
 
+//A random addition provided by genfact.rb 
 void test_add_complex_2() {
   UInt256 left, right, result;
 
@@ -501,6 +503,7 @@ void test_add_complex_2() {
   ASSERT(0x7b67100U == result.data[7]);
 }
 
+//A random addition provided by genfact.rb 
 void test_add_complex_3() {
   UInt256 left, right, result;
 
@@ -531,6 +534,7 @@ void test_add_complex_3() {
   ASSERT(0xb55f9c3U == result.data[7]);
 }
 
+//Adding zero has any affect if zero is the left number
 void test_add_left_num_zero() {
   UInt256 left, right, result;
 
@@ -561,6 +565,7 @@ void test_add_left_num_zero() {
   ASSERT(0x58c7da6U == result.data[7]);
 }
 
+//Adding zero has any affect if zero is the right number
 void test_add_right_num_zero() {
   UInt256 left, right, result;
 
@@ -591,6 +596,7 @@ void test_add_right_num_zero() {
   ASSERT(0x58c7da6U == result.data[7]);
 }
 
+//Test Overflow With Addition
 void test_add_overflow( TestObjs *objs ){
   UInt256 result;
 
@@ -602,6 +608,7 @@ void test_add_overflow( TestObjs *objs ){
   ASSERT_SAME( objs -> one, result );
 }
 
+//A random subtraction test provided by genfact.rb 
 void test_sub_complex_1() {
   UInt256 left, right, result;
 
@@ -632,6 +639,7 @@ void test_sub_complex_1() {
   ASSERT(0x75aec1dU == result.data[7]);
 }
 
+//A random subtraction test provided by genfact.rb 
 void test_sub_complex_2() {
   UInt256 left, right, result;
 
@@ -662,6 +670,7 @@ void test_sub_complex_2() {
   ASSERT(0xd13b69dU == result.data[7]);
 }
 
+//A random subtraction test provided by genfact.rb 
 void test_sub_complex_3() {
   UInt256 left, right, result;
 
@@ -692,6 +701,7 @@ void test_sub_complex_3() {
   ASSERT(0x1ff61fdU == result.data[7]);
 }
 
+//Subtracting a zero from a number to make sure that it doesn't affect it
 void test_sub_right_num_zero() {
   UInt256 left, right, result;
 
@@ -722,12 +732,14 @@ void test_sub_right_num_zero() {
   ASSERT(0x58c7da6U == result.data[7]);
 }
 
+//Subtracting a one from zero so that it overflows
 void test_sub_overflow( TestObjs *objs ){
   UInt256 result;
   result = uint256_sub( objs->zero, objs->max );
   ASSERT_SAME( objs -> one, result );
 }
 
+//A random mul test provided by genfact.rb 
 void test_mul_complex_1() {
   UInt256 left, right, result;
 
@@ -758,6 +770,7 @@ void test_mul_complex_1() {
   ASSERT(0x1f7f04U == result.data[7]);
 }
 
+//A random mul test provided by genfact.rb 
 void test_mul_complex_2() {
   UInt256 left, right, result;
 
@@ -788,6 +801,7 @@ void test_mul_complex_2() {
   ASSERT(0x55d8cfU == result.data[7]);
 }
 
+//A random mul test provided by genfact.rb 
 void test_mul_complex_3() {
   UInt256 left, right, result;
 
@@ -818,6 +832,7 @@ void test_mul_complex_3() {
   ASSERT(0x1788a4U == result.data[7]);
 }
 
+//Testing a random generated hex actual maps correctly
 void create_from_hex_complex_case_1() {
   UInt256 result;
 
@@ -834,6 +849,7 @@ void create_from_hex_complex_case_1() {
   ASSERT_SAME( result, max );
 }
 
+//Testing a random generated hex actual maps correctly
 void create_from_hex_complex_case_2() {
   UInt256 result;
 
@@ -850,6 +866,7 @@ void create_from_hex_complex_case_2() {
   ASSERT_SAME( result, max );
 }
 
+//Testing a random generated hex actual maps correctly
 void create_from_hex_complex_case_3() {
   UInt256 result;
 
@@ -866,6 +883,7 @@ void create_from_hex_complex_case_3() {
   ASSERT_SAME( result, max );
 }
 
+//Testing a random generated hex actual maps correctly (with empty 32 u-int buckets)
 void create_from_hex_complex_case_4() {
   UInt256 result;
 
@@ -882,6 +900,7 @@ void create_from_hex_complex_case_4() {
   ASSERT_SAME( result, max );
 }
 
+//Testing a random generated hex actual formals correctly
 void format_as_hex_complex_case_1() {
   UInt256 result;
 
@@ -899,6 +918,7 @@ void format_as_hex_complex_case_1() {
   free(strResults);
 }
 
+//Testing a random generated hex actual formals correctly
 void format_as_hex_complex_case_2() {
   UInt256 result;
 
@@ -916,6 +936,7 @@ void format_as_hex_complex_case_2() {
   free(strResults);
 }
 
+//Testing a random generated hex actual formals correctly
 void format_as_hex_complex_case_3() {
   UInt256 result;
 
@@ -933,6 +954,7 @@ void format_as_hex_complex_case_3() {
   free(strResults);
 }
 
+//Testing a random generated hex actual formals correctly (with empty 32 u-int buckets)
 void format_as_hex_complex_case_4() {
   UInt256 result;
 
@@ -950,6 +972,7 @@ void format_as_hex_complex_case_4() {
   free(strResults);
 }
 
+// Gets bits for a random generated hex and checks if it is the same
 void get_bits_complex_case_1() {
   UInt256 result;
 
@@ -972,6 +995,7 @@ void get_bits_complex_case_1() {
   ASSERT( 0x1035cdfcU == uint256_get_bits( result, 7 ) );
 }
 
+// Gets bits for a random generated hex and checks if it is the same
 void get_bits_complex_case_2() {
   UInt256 result;
 
@@ -994,6 +1018,7 @@ void get_bits_complex_case_2() {
   ASSERT( 0xcb3f7471U == uint256_get_bits( result, 0 ) );
 }
 
+// Gets bits for a random generated hex and checks if it is the same
 void get_bits_complex_case_3() {
   UInt256 result;
 
@@ -1016,6 +1041,7 @@ void get_bits_complex_case_3() {
   ASSERT( 0x84cb5f8U == uint256_get_bits( result, 7 ) );
 }
 
+// Gets bits for a random generated hex and checks if it is the same (with empty buckets)
 void get_bits_complex_case_4() {
   UInt256 result;
 
@@ -1038,6 +1064,7 @@ void get_bits_complex_case_4() {
   ASSERT( 0x00000000U == uint256_get_bits( result, 7 ) );
 }
 
+// Gets bits for outside the range returns 0
 void get_bits_outside_index_range() {
   UInt256 result;
 
