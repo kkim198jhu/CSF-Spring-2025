@@ -1,3 +1,12 @@
+/*
+ * Tests for big integer
+ * CSF Assignment 1
+ * Bella Lu
+ * xlu62@jhu.edu
+ * Kyle Chiang Kim
+ * kkim198@jhu.edu
+ */
+ 
 #include <stdio.h>
 #include <stdlib.h>
 #include "tctest.h"

@@ -1,3 +1,12 @@
+/*
+ * Big integer 
+ * CSF Assignment 1
+ * Bella Lu
+ * xlu62@jhu.edu
+ * Kyle Chiang Kim
+ * kkim198@jhu.edu
+ */
+
 #include <assert.h>
 #include <string.h>
 #include <stdlib.h>
