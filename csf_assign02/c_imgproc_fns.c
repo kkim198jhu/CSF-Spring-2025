@@ -5,7 +5,45 @@
 #include "imgproc.h"
 
 // TODO: define your helper functions here
+void getRGBA (uint32_t val, uint32_t * result){
+  uint32_t original = val;
 
+  // Gets the alpha value
+  result[3] = (val << 24) >> 24;
+
+  // Gets the blue value 
+  val = original;
+  result[2] = (val << 16) >> 24;
+
+  // Gets the green value 
+  val = original;
+  result[1] = (val << 8) >> 24;
+
+  // Gets the red value 
+  val = original;
+  result[0] = (val >> 24);
+}
+
+int getIntRepresentationOfRGB (uint32_t val, int alpha){
+  int result = 0;
+
+  // Sets the red value
+  result |= val;
+
+  // Sets the green value
+  result = result << 8;
+  result |= val;
+
+  // Sets the blue value
+  result = result << 8;
+  result |= val;
+
+  // Sets the alpha value
+  result = result << 8;
+  result |= alpha;
+
+  return result;
+}
 // Convert input pixels to grayscale.
 // This transformation always succeeds.
 //
@@ -14,7 +52,14 @@
 //   output_img - pointer to the output Image (in which the transformed
 //                pixels should be stored)
 void imgproc_grayscale( struct Image *input_img, struct Image *output_img ) {
-  // TODO: implement
+  uint32_t RGBAValue[4];
+  uint32_t grayValue;
+  int totalLength = input_img -> width * input_img -> height;
+  for (int i = 0; i < totalLength; i++) {
+    getRGBA(input_img -> data[i], RGBAValue);
+    grayValue = (79 * RGBAValue[0] + 128 * RGBAValue[1] + 49 * RGBAValue[2])/256;
+    output_img -> data[i] = getIntRepresentationOfRGB (grayValue, RGBAValue[3]);
+  }
 }
 
 // Render an output image containing 4 replicas of the original image,
