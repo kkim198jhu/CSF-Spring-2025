@@ -242,11 +242,13 @@ int imgproc_kaleidoscope( struct Image *input_img, struct Image *output_img ) {
     return 0;
   }
 
+  //Changes depending if it is odd or even
   int midpoint = input_img -> width/2;
   if (input_img -> width % 2 == 1){
     midpoint = input_img -> width/2 + 1;
   }
   
+  //Get it in terms of a two-d array
   uint32_t sliceA[midpoint][midpoint];
   getSliceA(input_img -> data, midpoint, sliceA);
   uint32_t topLeftCorner[midpoint][midpoint];
@@ -254,6 +256,7 @@ int imgproc_kaleidoscope( struct Image *input_img, struct Image *output_img ) {
   uint32_t tempResult[midpoint * 2][midpoint * 2];
   placeSlice(midpoint * 2, midpoint, topLeftCorner, tempResult);
 
+  //Transcibes it over to the normal data
   int count = 0;
   for (int i = 0; i < input_img -> width; i++){
     for (int j = 0; j < input_img -> width; j++){
