@@ -3,7 +3,9 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <assert.h>
+#include <stdio.h>
 #include "imgproc.h"
+
 
 // TODO: define your helper functions here
 // Get the RBGA Value of a data point
@@ -109,18 +111,20 @@ void reflectSliceA(int midpoint, uint32_t sliceA[midpoint][midpoint], uint32_t r
 //   result  - 2D array to store the result
 void placeSlice(int length, int midpoint, uint32_t topLeft[midpoint][midpoint], uint32_t result[length][length]){
   int topPicture [midpoint][length];
-  
-  //Reflects it across
+
+  //Copies it over and reflects it across
   for (int i = 0; i < midpoint; i++){
     for (int j = 0; j < midpoint; j++){
-        topPicture[i + midpoint][length - j] = topLeft[i][j];
+        topPicture[i][j] = topLeft[i][j];
+        topPicture[i][length - j - 1] = topLeft[i][j];
     }
   }
 
-  //Reflects it down
+  ///Copies it over and reflects it down
   for (int i = 0; i < midpoint; i++){
     for (int j = 0; j < length; j++){
-        result[length - i][j] = topPicture[i][j];
+        result[i][j] = topPicture[i][j];
+        result[length - i - 1][j] = topPicture[i][j];
     }
   }
 }
