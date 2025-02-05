@@ -16,6 +16,12 @@
 // Create a UInt256 value from a single uint32_t value.
 // Only the least-significant 32 bits are initialized directly,
 // all other bits are set to 0.
+//
+// Parameters:
+//   val - A single uint32_t value
+// 
+// Return:
+//  UInt256 value with all bits other than the least sig. is 0
 UInt256 uint256_create_from_u32( uint32_t val ) {
   UInt256 result;
 
@@ -33,6 +39,12 @@ UInt256 uint256_create_from_u32( uint32_t val ) {
 // Create a UInt256 value from an array of NWORDS uint32_t values.
 // The element at index 0 is the least significant, and the element
 // at index 7 is the most significant.
+//
+// Parameters:
+//   data[8] - array of uint32_t values
+// 
+// Return:
+//  UInt256 value which the array is stored
 UInt256 uint256_create( const uint32_t data[8] ) {
   UInt256 result;
 
@@ -44,7 +56,10 @@ UInt256 uint256_create( const uint32_t data[8] ) {
   return result;
 }
 
-// Reverses the string
+// Reverses the current string
+//
+// Parameters:
+//   originalStr - the string that wants to be reversed
 void reverseStr (char* originalStr){
   int length = strlen(originalStr);
   
@@ -60,13 +75,25 @@ void reverseStr (char* originalStr){
 }
 
 // Sets all the values equal to terminator character
+//
+// Parameters:
+//   originalStr - the string that wants to have \0 
+//               for all characters
+//   length - The length of the original string
 void resetStr (char* originalStr, int length){
   for (int i = 0; i < length; i++){
     originalStr[i] = '\0';
   }
 }
 
-// Gets the values from hex and assign them to result
+// Gets the values from string and assign them to result
+//
+// Parameters:
+//   result - The array of uint32_t where we are storing
+//          the results
+//   length - The length of the original string
+//   revStr - (pointer of a string) The reverse of the  
+//          original string in create from hex
 void assignFromHex(uint32_t * result, int length, char * revStr){
   // Counting Measures
   int filledBuckets = 0;
@@ -90,6 +117,12 @@ void assignFromHex(uint32_t * result, int length, char * revStr){
 }
 
 // Create a UInt256 value from a string of hexadecimal digits.
+//
+// Parameters:
+//   hex - a pointer to a string that has hex
+//
+// Return:
+//   UInt256 value which the string hex is stored
 UInt256 uint256_create_from_hex( const char *hex ) {
   int length = strlen(hex);
   char revStr[length + 1];
@@ -113,6 +146,12 @@ UInt256 uint256_create_from_hex( const char *hex ) {
 
 // Return a dynamically-allocated string of hex digits representing the
 // given UInt256 value.
+//
+// Parameters:
+//   val - a UINT256 value
+//
+// Return:
+//   char pointer that is a string representation of the UInt256
 char *uint256_format_as_hex( UInt256 val ) {
   char *hex = (char *)malloc(65);
   hex[0] = '\0';
@@ -138,6 +177,13 @@ char *uint256_format_as_hex( UInt256 val ) {
 // Get 32 bits of data from a UInt256 value.
 // Index 0 is the least significant 32 bits, index 7 is the most
 // significant 32 bits.
+//
+// Parameters:
+//   val - a Unsigned Int 256 value
+//   index - the explicate 32 bit that we want
+//
+// Return:
+//   Unsigned int 32 that is at the position of the UInt 256
 uint32_t uint256_get_bits( UInt256 val, unsigned index ) {
   uint32_t bits;
   if (index >= 8) {
@@ -148,6 +194,13 @@ uint32_t uint256_get_bits( UInt256 val, unsigned index ) {
 }
 
 // Return 1 if bit at given index is set, 0 otherwise.
+//
+// Parameters:
+//   val - a Unsigned Int 256 value
+//   index - the explicate 32 bit that we want
+//
+// Return:
+//   Int: 1 if bit at given index is set, 0 otherwise.
 int uint256_is_bit_set( UInt256 val, unsigned index ) {
   if (index >= 265) {
     return 0;
@@ -158,6 +211,13 @@ int uint256_is_bit_set( UInt256 val, unsigned index ) {
 }
 
 // Compute the sum of two UInt256 values.
+//
+// Parameters:
+//   left - a Unsigned Int 256 value
+//   right - a Unsigned Int 256 value
+//
+// Return:
+//   Unsigned Int 256: The sum of left and right
 UInt256 uint256_add( UInt256 left, UInt256 right ) {
   UInt256 sum;
   unsigned int tempSum = 0;
@@ -185,6 +245,13 @@ UInt256 uint256_add( UInt256 left, UInt256 right ) {
 }
 
 // Compute the difference of two UInt256 values.
+//
+// Parameters:
+//   left - a Unsigned Int 256 value
+//   right - a Unsigned Int 256 value
+//
+// Return:
+//   Unsigned Int 256: The difference of left and right
 UInt256 uint256_sub( UInt256 left, UInt256 right ) {
   UInt256 result;
 
@@ -197,6 +264,12 @@ UInt256 uint256_sub( UInt256 left, UInt256 right ) {
 }
 
 // Return the two's-complement negation of the given UInt256 value.
+//
+// Parameters:
+//   val - a Unsigned Int 256 value
+//
+// Return:
+//   Unsigned Int 256: The two's complement of val
 UInt256 uint256_negate( UInt256 val ) {
   UInt256 result;
 
@@ -215,6 +288,13 @@ UInt256 uint256_negate( UInt256 val ) {
 
 
 // Compute the product of two UInt256 values.
+//
+// Parameters:
+//   left - a Unsigned Int 256 value
+//   right - a Unsigned Int 256 value
+//
+// Return:
+//   Unsigned Int 256: The product of left and right
 UInt256 uint256_mul( UInt256 left, UInt256 right ) {
   UInt256 product;
 
@@ -235,6 +315,15 @@ UInt256 uint256_mul( UInt256 left, UInt256 right ) {
   return product;
 }
 
+// Shifts the bits to the left
+//
+// Parameters:
+//   val - a Unsigned Int 256 value
+//   shift - unsigned int and how much we can to shift by
+//          Should be less than 256
+//
+// Return:
+//   Unsigned Int 256: The shifted bits
 UInt256 uint256_lshift( UInt256 val, unsigned shift ) {
   assert( shift < 256 );
   UInt256 result = {0};
