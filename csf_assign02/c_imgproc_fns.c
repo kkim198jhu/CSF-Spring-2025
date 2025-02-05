@@ -1,6 +1,7 @@
 // C implementations of image processing functions
 
 #include <stdlib.h>
+#include <stdbool.h>
 #include <assert.h>
 #include "imgproc.h"
 
@@ -62,6 +63,68 @@ uint32_t getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue,
 
   return result;
 }
+
+// Get the slice A in a square in that where slice B should be is
+// filled in with pixel set to 0
+//
+// Parameters:
+//   data  -  pointer to the data
+//   midpoint  - half the length
+//   results  - pointer to an int to the result
+void getSliceA(uint32_t * data, int midpoint, uint32_t result[midpoint][midpoint]){
+  int totalLength = midpoint * 2;
+  for (int i = 0; i < midpoint; i ++){
+      for (int j = 0; j < i; j ++){
+        result[i][j] = 0;
+      }
+      for (int j = i; j < midpoint; j++){
+        result[i][j] = data[i * totalLength + j];
+      }
+  }
+}
+
+// Reflect slice A across the diagonial to get the top left corner
+//
+// Parameters:
+//   midpoint  - half the length
+//   sliceA  -  2D array to the slice A
+//   result  - 2D array to store the result
+void reflectSliceA(int midpoint, uint32_t sliceA[midpoint][midpoint], uint32_t result[midpoint][midpoint]){
+  for (int i = 0; i < midpoint; i ++){
+      for (int j = 0; j < i; j ++){
+        result[i][j] = sliceA[j][i];
+      }
+      for (int j = i; j < midpoint; j++){
+        result[i][j] = sliceA[i][j];
+      }
+  }
+}
+
+
+// Reflect slice A across the y-axis and the across the x axis
+//
+// Parameters:
+//   midpoint  - half the length
+//   topLeft  -  2D array of the topLeft corner
+//   result  - 2D array to store the result
+void placeSlice(int length, int midpoint, uint32_t topLeft[midpoint][midpoint], uint32_t result[length][length]){
+  int topPicture [midpoint][length];
+  
+  //Reflects it across
+  for (int i = 0; i < midpoint; i++){
+    for (int j = 0; j < midpoint; j++){
+        topPicture[i + midpoint][length - j] = topLeft[i][j];
+    }
+  }
+
+  //Reflects it down
+  for (int i = 0; i < midpoint; i++){
+    for (int j = 0; j < length; j++){
+        result[length - i][j] = topPicture[i][j];
+    }
+  }
+}
+
 // Convert input pixels to grayscale.
 // This transformation always succeeds.
 //
@@ -175,6 +238,23 @@ int imgproc_kaleidoscope( struct Image *input_img, struct Image *output_img ) {
     return 0;
   }
 
+  int midpoint = input_img -> width/2;
+  if (input_img -> width % 2 == 1){
+    midpoint = input_img -> width/2 + 1;
+  }
+  
+  uint32_t sliceA[midpoint][midpoint];
+  getSliceA(input_img -> data, midpoint, sliceA);
+  uint32_t topLeftCorner[midpoint][midpoint];
+  reflectSliceA(midpoint, sliceA, topLeftCorner);
+  uint32_t tempResult[midpoint * 2][midpoint * 2];
+  placeSlice(midpoint * 2, midpoint, topLeftCorner, tempResult);
 
-  return 0;
+  int count = 0;
+  for (int i = 0; i < input_img -> width; i++){
+    for (int j = 0; j < input_img -> width; j++){
+      output_img -> data[count ++] = tempResult[i][j];
+    }
+  }
+  return 1;
 }
