@@ -24,19 +24,19 @@ void getRGBA (uint32_t val, uint32_t * result){
   result[0] = (val >> 24);
 }
 
-int getIntRepresentationOfRGB (uint32_t val, int alpha){
+int getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue, int alpha){
   int result = 0;
 
   // Sets the red value
-  result |= val;
+  result |= red;
 
   // Sets the green value
   result = result << 8;
-  result |= val;
+  result |= green;
 
   // Sets the blue value
   result = result << 8;
-  result |= val;
+  result |= blue;
 
   // Sets the alpha value
   result = result << 8;
@@ -58,7 +58,7 @@ void imgproc_grayscale( struct Image *input_img, struct Image *output_img ) {
   for (int i = 0; i < totalLength; i++) {
     getRGBA(input_img -> data[i], RGBAValue);
     grayValue = (79 * RGBAValue[0] + 128 * RGBAValue[1] + 49 * RGBAValue[2])/256;
-    output_img -> data[i] = getIntRepresentationOfRGB (grayValue, RGBAValue[3]);
+    output_img -> data[i] = getIntRepresentationOfRGB (grayValue, grayValue, grayValue, RGBAValue[3]);
   }
 }
 
