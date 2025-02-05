@@ -5,6 +5,15 @@
 #include "imgproc.h"
 
 // TODO: define your helper functions here
+// Get the RBGA Value of a data point
+//
+// Parameters:
+//   val  - value of data
+//   result - pointer/list of RGBA storage
+//        red -> index 0
+//        green -> index 1
+//        blue -> index 2
+//        alpha -> index 3
 void getRGBA (uint32_t val, uint32_t * result){
   uint32_t original = val;
 
@@ -24,8 +33,17 @@ void getRGBA (uint32_t val, uint32_t * result){
   result[0] = (val >> 24);
 }
 
-int getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue, int alpha){
-  int result = 0;
+// Get the RBGA Int Representation From the RGBA values
+//
+// Parameters:
+//   red  - value of red (0-255)
+//   green  - value of blue (0-255)
+//   blue  - value of blue (0-255)
+//   alpha  - value of alpha (0-255)
+// Return:
+//   The int representation
+uint32_t getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue, int alpha){
+  uint32_t result = 0;
 
   // Sets the red value
   result |= red;
@@ -55,9 +73,14 @@ void imgproc_grayscale( struct Image *input_img, struct Image *output_img ) {
   uint32_t RGBAValue[4];
   uint32_t grayValue;
   int totalLength = input_img -> width * input_img -> height;
+
+  // Gets and assign grayscale for all pixels
   for (int i = 0; i < totalLength; i++) {
+    // Gets RGBA values and find grayscale of values
     getRGBA(input_img -> data[i], RGBAValue);
     grayValue = (79 * RGBAValue[0] + 128 * RGBAValue[1] + 49 * RGBAValue[2])/256;
+
+    // Assigned the grayscale version of pixels
     output_img -> data[i] = getIntRepresentationOfRGB (grayValue, grayValue, grayValue, RGBAValue[3]);
   }
 }
@@ -147,6 +170,11 @@ void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
 //   1 if successful, 0 if the transformation fails because the
 //   width and height of input_img are not the same.
 int imgproc_kaleidoscope( struct Image *input_img, struct Image *output_img ) {
-  // TODO: implement
+  //Error Handling
+  if (input_img -> width != input_img -> height) {
+    return 0;
+  }
+
+
   return 0;
 }
