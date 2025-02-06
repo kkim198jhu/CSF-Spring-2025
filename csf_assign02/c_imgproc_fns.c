@@ -194,7 +194,24 @@ void imgproc_rgb( struct Image *input_img, struct Image *output_img ) {
 //   input_img - pointer to the input Image
 //   output_img - pointer to the output Image
 void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
-  // TODO: implement
+  uint32_t RGBAValue[4];
+  int64_t tr, tc;
+  int32_t fadedRed, fadedGreen, fadedBlue;
+  int height = input_img -> height;
+  int width = input_img -> width;
+
+  int count = 0;
+  for (int i = 0; i < height; i++) {
+    for (int j = 0; j < width; j++) {
+      getRGBA(input_img -> data[count], RGBAValue);
+      tr = 1000000 - pow((floor((2000000 * i) / (1000000 * height)) - 1000), 2);
+      tc = 1000000 - pow((floor((2000000 * j) / (1000000 * width)) - 1000), 2);
+      fadedRed = (tr * tc * RGBAValue[0]) / 1000000000000;
+      fadedGreen = (tr * tc * RGBAValue[1]) / 1000000000000;
+      fadedBlue = (tr * tc * RGBAValue[2]) / 1000000000000;
+      output_img -> data[count++] = getIntRepresentationOfRGB(redValue, greenValue, blueValue, RGBAValue[3]);
+    }
+  }
 }
 
 // Render a "kaleidoscope" transformation of input_img in output_img.
@@ -260,7 +277,7 @@ int imgproc_kaleidoscope( struct Image *input_img, struct Image *output_img ) {
   int count = 0;
   for (int i = 0; i < input_img -> width; i++){
     for (int j = 0; j < input_img -> width; j++){
-      output_img -> data[count ++] = tempResult[i][j];
+      output_img -> data[count++] = tempResult[i][j];
     }
   }
   return 1;
