@@ -180,7 +180,23 @@ void imgproc_grayscale( struct Image *input_img, struct Image *output_img ) {
 //                width and height twice the width/height of the
 //                input image)
 void imgproc_rgb( struct Image *input_img, struct Image *output_img ) {
-  // TODO: implement
+  uint32_t RGBAValue[4];
+  int height = input_img -> height;
+  int width = input_img -> width;
+  int count = 0;
+
+  for (int i = 0; i < height; i++) {
+    for (int j = 0; j < width; j++) {
+      getRGBA(input_img -> data[count], RGBAValue);
+      output_img -> data[count] = getIntRepresentationOfRGB(RGBAValue[0], RGBAValue[1], RGBAValue[2], RGBAValue[3]);
+      output_img -> data[count+width+1] = getIntRepresentationOfRGB(RGBAValue[0], 0, 0, RGBAValue[3]);
+      output_img -> data[count+width*height*2+1] = getIntRepresentationOfRGB(0, RGBAValue[1], 0, RGBAValue[3]);
+      output_img -> data[count+width*height*2+width+1] = getIntRepresentationOfRGB(0, 0, RGBAValue[2], RGBAValue[3]);
+      count++;
+      //printf("%d\n", count);
+    }
+    count+=width;
+  }
 }
 
 // Render a "faded" version of the input image.
@@ -211,7 +227,6 @@ void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
       tr = 1000000 - (floorRow * floorRow);
       tc = 1000000 - (floorCol * floorCol);
 
-      
       fadedRed = (tr * tc * RGBAValue[0]) / 1000000000000;
       fadedGreen = (tr * tc * RGBAValue[1]) / 1000000000000;
       fadedBlue = (tr * tc * RGBAValue[2]) / 1000000000000;
