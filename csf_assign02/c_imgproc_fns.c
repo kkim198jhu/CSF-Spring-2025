@@ -204,12 +204,12 @@ void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
   for (int i = 0; i < height; i++) {
     for (int j = 0; j < width; j++) {
       getRGBA(input_img -> data[count], RGBAValue);
-      tr = 1000000 - pow((floor((2000000 * i) / (1000000 * height)) - 1000), 2);
-      tc = 1000000 - pow((floor((2000000 * j) / (1000000 * width)) - 1000), 2);
+      tr = 1000000 - pow((floor((2000000000 * i) / (1000000 * height)) - 1000), 2);
+      tc = 1000000 - pow((floor((2000000000 * j) / (1000000 * width)) - 1000), 2);
       fadedRed = (tr * tc * RGBAValue[0]) / 1000000000000;
       fadedGreen = (tr * tc * RGBAValue[1]) / 1000000000000;
       fadedBlue = (tr * tc * RGBAValue[2]) / 1000000000000;
-      output_img -> data[count++] = getIntRepresentationOfRGB(redValue, greenValue, blueValue, RGBAValue[3]);
+      output_img -> data[count++] = getIntRepresentationOfRGB(fadedRed, fadedGreen, fadedBlue, RGBAValue[3]);
     }
   }
 }
