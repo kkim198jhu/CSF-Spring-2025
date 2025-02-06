@@ -184,19 +184,17 @@ void imgproc_rgb( struct Image *input_img, struct Image *output_img ) {
   int height = input_img -> height;
   int width = input_img -> width;
   int count = 0;
-  int new_count = 0;
 
   for (int i = 0; i < height; i++) {
     for (int j = 0; j < width; j++) {
-      getRGBA(input_img -> data[count], RGBAValue);
-      output_img -> data[new_count] = getIntRepresentationOfRGB(RGBAValue[0], RGBAValue[1], RGBAValue[2], RGBAValue[3]);
-      output_img -> data[new_count+width] = getIntRepresentationOfRGB(RGBAValue[0], 0, 0, RGBAValue[3]);
-      output_img -> data[new_count+width*height*2] = getIntRepresentationOfRGB(0, RGBAValue[1], 0, RGBAValue[3]);
-      output_img -> data[new_count+width*height*2+width] = getIntRepresentationOfRGB(0, 0, RGBAValue[2], RGBAValue[3]);
+      getRGBA(input_img -> data[i*height+j], RGBAValue);
+      output_img -> data[count] = getIntRepresentationOfRGB(RGBAValue[0], RGBAValue[1], RGBAValue[2], RGBAValue[3]);
+      output_img -> data[count+width] = getIntRepresentationOfRGB(RGBAValue[0], 0, 0, RGBAValue[3]);
+      output_img -> data[count+width*height*2] = getIntRepresentationOfRGB(0, RGBAValue[1], 0, RGBAValue[3]);
+      output_img -> data[count+width*height*2+width] = getIntRepresentationOfRGB(0, 0, RGBAValue[2], RGBAValue[3]);
       count++;
-      new_count++;
     }
-    new_count+=width;
+    count+=width;
   }
 }
 
