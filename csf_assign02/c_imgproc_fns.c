@@ -185,9 +185,11 @@ void imgproc_rgb( struct Image *input_img, struct Image *output_img ) {
   int width = input_img -> width;
   int count = 0;
 
+  // Goes through each pixel in input
   for (int i = 0; i < height; i++) {
     for (int j = 0; j < width; j++) {
       getRGBA(input_img -> data[i*height+j], RGBAValue);
+      // Set each quardrant in output, calculates new index
       output_img -> data[count] = getIntRepresentationOfRGB(RGBAValue[0], RGBAValue[1], RGBAValue[2], RGBAValue[3]);
       output_img -> data[count+width] = getIntRepresentationOfRGB(RGBAValue[0], 0, 0, RGBAValue[3]);
       output_img -> data[count+width*height*2] = getIntRepresentationOfRGB(0, RGBAValue[1], 0, RGBAValue[3]);
@@ -215,17 +217,18 @@ void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
   uint32_t fadedRed, fadedGreen, fadedBlue;
   float height = input_img -> height;
   float width = input_img -> width;
-
   int count = 0;
+
+  // Goes through each pixel in input
   for (int i = 0; i < height; i++) {
     for (int j = 0; j < width; j++) {
       getRGBA(input_img -> data[count], RGBAValue);
+      // Calculate gradient for both coordinate
       floorRow = (2000 * (i/height)) - 1000;
       floorCol = (2000 * (j/width)) - 1000;
-      
       tr = 1000000 - (floorRow * floorRow);
       tc = 1000000 - (floorCol * floorCol);
-
+      // Calculate new rgb values
       fadedRed = (tr * tc * RGBAValue[0]) / 1000000000000;
       fadedGreen = (tr * tc * RGBAValue[1]) / 1000000000000;
       fadedBlue = (tr * tc * RGBAValue[2]) / 1000000000000;
