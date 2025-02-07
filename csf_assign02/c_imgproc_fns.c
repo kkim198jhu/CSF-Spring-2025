@@ -175,7 +175,7 @@ void imgproc_rgb( struct Image *input_img, struct Image *output_img ) {
   // Goes through each pixel in input
   for (int i = 0; i < height; i++) {
     for (int j = 0; j < width; j++) {
-      getRGBA(input_img -> data[i*height+j], RGBAValue);
+      getRGBA(input_img -> data[i*width+j], RGBAValue);
       // Set each quardrant in output, calculates new index
       output_img -> data[count] = getIntRepresentationOfRGB(RGBAValue[0], RGBAValue[1], RGBAValue[2], RGBAValue[3]);
       output_img -> data[count+width] = getIntRepresentationOfRGB(RGBAValue[0], 0, 0, RGBAValue[3]);
