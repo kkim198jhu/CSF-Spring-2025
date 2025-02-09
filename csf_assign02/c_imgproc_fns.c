@@ -72,9 +72,8 @@ uint32_t getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue,
 //   midpoint  - half the length
 //   sliceA  -  2D array to the slice A
 //   result  - 2D array to store the result
-void getTopLeftCorner(int midpoint, uint32_t * data, uint32_t result[midpoint][midpoint]){
+void getTopLeftCorner(int totalLength, int midpoint, uint32_t * data, uint32_t result[midpoint][midpoint]){
   //Gets the slice A
-  int totalLength = midpoint * 2;
   for (int i = 0; i < midpoint; i ++){
       for (int j = i; j < midpoint; j++){
         result[i][j] = data[i * totalLength + j];
@@ -277,7 +276,7 @@ int imgproc_kaleidoscope( struct Image *input_img, struct Image *output_img ) {
   
   //Get it in terms of a two-d array
   uint32_t topLeftCorner[midpoint][midpoint];
-  getTopLeftCorner(midpoint, input_img -> data, topLeftCorner);
+  getTopLeftCorner(input_img -> width, midpoint, input_img -> data, topLeftCorner);
   uint32_t tempResult[midpoint * 2][midpoint * 2];
   placeSlice(midpoint * 2, midpoint, topLeftCorner, tempResult);
 
