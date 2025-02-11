@@ -198,9 +198,9 @@ void imgproc_rgb( struct Image *input_img, struct Image *output_img ) {
 //   output_img - pointer to the output Image
 void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
   uint32_t RGBAValue[4];
-  int32_t floorRow, floorCol;
+  int64_t floorRow, floorCol;
   uint64_t tr, tc;
-  uint32_t fadedRed, fadedGreen, fadedBlue;
+  uint64_t fadedRed, fadedGreen, fadedBlue;
   float height = input_img -> height;
   float width = input_img -> width;
   int count = 0;
