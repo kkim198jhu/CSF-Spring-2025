@@ -200,9 +200,9 @@ void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
   uint32_t RGBAValue[4];
   int64_t floorRow, floorCol;
   uint64_t tr, tc;
-  uint64_t fadedRed, fadedGreen, fadedBlue;
-  float height = input_img -> height;
-  float width = input_img -> width;
+  uint32_t fadedRed, fadedGreen, fadedBlue;
+  int height = input_img -> height;
+  int width = input_img -> width;
   int count = 0;
 
   // Goes through each pixel in input
