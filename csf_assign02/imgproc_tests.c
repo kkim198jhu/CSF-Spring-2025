@@ -406,7 +406,7 @@ void test_kaleidoscope_basic( TestObjs *objs ) {
 
 // Test case for getRGBA
 void test_getRGBA( TestObjs *objs ) {
-    uint32_t result[4];
+  //  uint32_t result[4];
 
   // // Test case 1: RGBA(255, 128, 64, 32)
   // getRGBA(0xFF804020, result);
@@ -437,7 +437,7 @@ void test_getRGBA( TestObjs *objs ) {
   // ASSERT_SAME(result[3], 0x40);
 }
 
-void test_getIntRepresentationOfRGB(void) {
+void test_getIntRepresentationOfRGB( TestObjs *objs ) {
     // // Test case 1: RGBA(255, 128, 64, 32) -> 0xFF804020
     // ASSERT_SAME(getIntRepresentationOfRGB(0xFF, 0x80, 0x40, 0x20), 0xFF804020);
 

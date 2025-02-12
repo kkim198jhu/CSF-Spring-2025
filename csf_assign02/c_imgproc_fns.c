@@ -69,8 +69,8 @@ uint32_t getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue,
 void getGradient(int i, int j, int height, int width, uint32_t * RGBAValue, uint32_t * result) {
   int64_t floorRow, floorCol;
   uint64_t tr, tc;
-  floorRow = (2000 * (i/height)) - 1000;
-  floorCol = (2000 * (j/width)) - 1000;
+  floorRow = (2000 * ((float)i/height)) - 1000;
+  floorCol = (2000 * ((float)j/width)) - 1000;
   tr = 1000000 - (floorRow * floorRow);
   tc = 1000000 - (floorCol * floorCol);
   // Calculate new rgb values
