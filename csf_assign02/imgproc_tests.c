@@ -415,8 +415,6 @@ void test_getRGBA( TestObjs *objs ) {
 
   // Test case 1: RGBA(255, 128, 64, 32)
   getRGBA(0xFF804020, result);
-  printf("R: 0x%02X, G: 0x%02X, B: 0x%02X, A: 0x%02X\n",
-           result[0], result[1], result[2], result[3]);
   ASSERT_SAME(result[0], 0xFF); // Red
   ASSERT_SAME(result[1], 0x80); // Green
   ASSERT_SAME(result[2], 0x40); // Blue
