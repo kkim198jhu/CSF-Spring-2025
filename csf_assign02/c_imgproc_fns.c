@@ -203,7 +203,7 @@ void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
   int height = input_img -> height;
   int width = input_img -> width;
   int count = 0;
-
+ 
   // Goes through each pixel in input
   for (int i = 0; i < height; i++) {
     for (int j = 0; j < width; j++) {
