@@ -7,7 +7,6 @@
 #include "imgproc.h"
 
 
-// TODO: define your helper functions here
 // Get the RBGA Value of a data point
 //
 // Parameters:
@@ -69,10 +68,11 @@ uint32_t getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue,
 void getGradient(int i, int j, int height, int width, uint32_t * RGBAValue, uint32_t * result) {
   int64_t floorRow, floorCol;
   uint64_t tr, tc;
-  floorRow = (2000 * ((float)i/height)) - 1000;
-  floorCol = (2000 * ((float)j/width)) - 1000;
+  floorRow = ((int)(2000 * ((float)i/height))) - 1000;
+  floorCol = ((int)(2000 * ((float)j/width))) - 1000;
   tr = 1000000 - (floorRow * floorRow);
   tc = 1000000 - (floorCol * floorCol);
+  
   // Calculate new rgb values
   result[0] = (tr * tc * RGBAValue[0]) / 1000000000000L;
   result[1] = (tr * tc * RGBAValue[1]) / 1000000000000L;
