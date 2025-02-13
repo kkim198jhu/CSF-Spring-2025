@@ -89,11 +89,21 @@ typedef struct {
   // for the kaleidoscope transformation
   struct Picture sq_test_pic;
 
+   // a square image (same width/height) to use as a test
+  // for the kaleidoscope transformation
+  struct Picture sq_test_pic_odd;
+
   // original square Image object
   struct Image *sq_test;
 
+  // original square Image object
+  struct Image *sq_test_odd;
+
   // empty image for output of kaleidoscope transformation
   struct Image *sq_test_out;
+
+  // empty image for output of kaleidoscope transformation
+  struct Image *sq_test_out_odd;
 
 } TestObjs;
 
@@ -116,6 +126,8 @@ void test_kaleidoscope_basic( TestObjs *objs );
 // Test helper functions
 void test_getRGBA( TestObjs *objs );
 void test_getIntRepresentationOfRGB( TestObjs *objs );
+void test_getKal2DRep_Basic( TestObjs *objs );
+void test_getKal2DRep_Odd( TestObjs *objs );
 
 int main( int argc, char **argv ) {
   // allow the specific test to execute to be specified as the
@@ -135,6 +147,8 @@ int main( int argc, char **argv ) {
 
   TEST ( test_getRGBA );
   TEST ( test_getIntRepresentationOfRGB );
+  TEST ( test_getKal2DRep_Basic );
+  TEST (test_getKal2DRep_Odd);
 
   TEST_FINI();
 }
@@ -188,12 +202,36 @@ TestObjs *setup( void ) {
     "            "
     "            "
     "            "
+    "            "
   };
+
+  struct Picture sq_test_pic_odd = {
+    TEST_COLORS,
+    11, // width
+    11, // height
+    "rrrrrr     "
+    " ggggg     "
+    "  bbbb     "
+    "   mmm     "
+    "    cc     "
+    "     r     "
+    "           "
+    "           "
+    "           "
+    "           "
+    "           "
+    "           "
+  };
+
   objs->sq_test_pic = sq_test_pic;
   objs->sq_test = picture_to_img( &sq_test_pic );
   objs->sq_test_out = (struct Image *) malloc( sizeof( struct Image ) );
   img_init( objs->sq_test_out, objs->sq_test->width, objs->sq_test->height );
 
+  objs->sq_test_pic_odd = sq_test_pic_odd;
+  objs->sq_test_odd = picture_to_img( &sq_test_pic_odd );
+  objs->sq_test_out_odd = (struct Image *) malloc( sizeof( struct Image ) );
+  img_init( objs->sq_test_out_odd, objs->sq_test_odd->width, objs->sq_test_odd->height );
   return objs;
 }
 
@@ -457,4 +495,79 @@ void test_getIntRepresentationOfRGB( TestObjs *objs ) {
 
     // Test case 5: RGBA(1, 2, 3, 4) -> 0x01020304
     ASSERT_SAME(getIntRepresentationOfRGB(0x01, 0x02, 0x03, 0x04), 0x01020304);
+}
+
+void test_getKal2DRep_Basic(TestObjs *objs){
+  struct Picture sq_test_kaleidoscope_expected_pic = {
+    TEST_COLORS,
+    12, // width
+    12, // height
+    "rrrrrrrrrrrr"
+    "rggggggggggr"
+    "rgbbbbbbbbgr"
+    "rgbmmmmmmbgr"
+    "rgbmccccmbgr"
+    "rgbmcrrcmbgr"
+    "rgbmcrrcmbgr"
+    "rgbmccccmbgr"
+    "rgbmmmmmmbgr"
+    "rgbbbbbbbbgr"
+    "rggggggggggr"
+    "rrrrrrrrrrrr"
+  };
+
+  //Gets the two 2 array
+  struct Image *sq_test_kaleidoscope_expected = picture_to_img( &sq_test_kaleidoscope_expected_pic );
+  uint32_t tempResult[objs->sq_test -> width][objs->sq_test -> width];
+  getKal2DRep( objs->sq_test -> width, objs->sq_test -> width, objs->sq_test -> width/2, objs->sq_test -> data, tempResult);
+
+  //Turns it into 1 D
+  int count = 0;
+  for (int i = 0; i < objs->sq_test_out -> height; i++){
+    for (int j = 0; j < objs->sq_test_out -> width; j++){
+      objs->sq_test_out->data[count++] = tempResult[i][j];
+    }
+  }
+
+  //Checks that they are the same
+  ASSERT( images_equal( sq_test_kaleidoscope_expected, objs->sq_test_out ) );
+
+  destroy_img( sq_test_kaleidoscope_expected );
+}
+
+void test_getKal2DRep_Odd(TestObjs *objs){
+  struct Picture sq_test_kaleidoscope_expected_pic = {
+    TEST_COLORS,
+    11, // width
+    11, // height
+    "rrrrrrrrrrr"
+    "rgggggggggg"
+    "rgbbbbbbbbg"
+    "rgbmmmmmmbg"
+    "rgbmccccmbg"
+    "rgbmcrrcmbg"
+    "rgbmcrrcmbg"
+    "rgbmccccmbg"
+    "rgbmmmmmmbg"
+    "rgbbbbbbbbg"
+    "rgggggggggg"
+  };
+
+  //Gets the two 2 array
+  struct Image *sq_test_kaleidoscope_expected = picture_to_img( &sq_test_kaleidoscope_expected_pic );
+  uint32_t tempResult[objs->sq_test_odd -> width + 1][objs->sq_test_odd -> width + 1];
+  getKal2DRep( objs->sq_test_odd -> width, objs->sq_test_odd -> width + 1, (objs->sq_test_odd -> width + 1)/2, objs->sq_test_odd -> data, tempResult);
+
+  //Turns it into 1 D
+  int count = 0;
+  for (int i = 0; i < objs->sq_test_out_odd -> height; i++){
+    for (int j = 0; j < objs->sq_test_out_odd -> width; j++){
+      objs->sq_test_out_odd->data[count++] = tempResult[i][j];
+    }
+  }
+
+  //Checks that they are the same
+  ASSERT( images_equal( sq_test_kaleidoscope_expected, objs->sq_test_out_odd ) );
+
+  destroy_img( sq_test_kaleidoscope_expected );
 }
