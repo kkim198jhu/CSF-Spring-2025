@@ -29,13 +29,8 @@ getIntRepresentationOfRGB:
 	/* TODO: implement */
 	ret
 
-.globl getTopLeftCorner
-getTopLeftCorner:
-	/* TODO: implement */
-	ret
-
-.globl placeSlice
-placeSlice:
+.globl getKal2DRep
+getKal2DRep:
 	/* TODO: implement */
 	ret
 /*

@@ -129,12 +129,14 @@ uint32_t getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue,
 //   result  - 2D array to store the result
 void getTopLeftCorner(int totalLength, int midpoint, uint32_t * data, uint32_t result[midpoint][midpoint]);
 
-// Reflect slice A across the y-axis and the across the x axis
+// Gets the kaledioscope as a 2D array
 //
 // Parameters:
+//   totalLength - the correct length to account for odd
+//   length - just midpoints * 2 as it is the "fake" length
 //   midpoint  - half the length
-//   topLeft  -  2D array of the topLeft corner
+//   data  -  1D array of the input image
 //   result  - 2D array to store the result
-void placeSlice(int length, int midpoint, uint32_t topLeft[midpoint][midpoint], uint32_t result[length][length]);
+void getKal2DRep(int totalLength, int length, int midpoint, uint32_t * data, uint32_t result[length][length]);
 
 #endif // IMGPROC_H

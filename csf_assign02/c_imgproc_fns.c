@@ -65,51 +65,36 @@ uint32_t getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue,
   return result;
 }
 
-// Get and reflect slice A across the diagonial to get the top left corner
+
+
+// Gets the kaledioscope as a 2D array
 //
 // Parameters:
+//   totalLength - the correct length to account for odd
+//   length - just midpoints * 2 as it is the "fake" length
 //   midpoint  - half the length
-//   sliceA  -  2D array to the slice A
+//   data  -  1D array of the input image
 //   result  - 2D array to store the result
-void getTopLeftCorner(int totalLength, int midpoint, uint32_t * data, uint32_t result[midpoint][midpoint]){
+void getKal2DRep(int totalLength, int length, int midpoint, uint32_t * data, uint32_t result[length][length]){
   //Gets the slice A
   for (int i = 0; i < midpoint; i ++){
-      for (int j = i; j < midpoint; j++){
-        result[i][j] = data[i * totalLength + j];
-      }
-  }
-
-  //Copies and add across the diagonal 
-  for (int i = 0; i < midpoint; i ++){
-      for (int j = 0; j < i; j ++){
-        result[i][j] = result[j][i];
-      }
-  }
-}
-
-
-// Reflect slice A across the y-axis and the across the x axis
-//
-// Parameters:
-//   midpoint  - half the length
-//   topLeft  -  2D array of the topLeft corner
-//   result  - 2D array to store the result
-void placeSlice(int length, int midpoint, uint32_t topLeft[midpoint][midpoint], uint32_t result[length][length]){
-  int topPicture [midpoint][length];
-
-  //Copies it over and reflects it across
-  for (int i = 0; i < midpoint; i++){
-    for (int j = 0; j < midpoint; j++){
-        topPicture[i][j] = topLeft[i][j];
-        topPicture[i][length - j - 1] = topLeft[i][j];
+    for (int j = i; j < midpoint; j++){
+      result[i][j] = data[i * totalLength + j];
     }
-  }
 
-  ///Copies it over and reflects it down
-  for (int i = 0; i < midpoint; i++){
+    //Copies it over the diagonal
+    for (int j = 0; j < i; j ++){
+      result[i][j] = result[j][i];
+    }
+
+    //Then copies it over the x-axis
+    for (int j = 0; j < midpoint; j++){
+      result[i][length - j - 1] = result[i][j];
+    }
+
+    //Then reflects it across
     for (int j = 0; j < length; j++){
-        result[i][j] = topPicture[i][j];
-        result[length - i - 1][j] = topPicture[i][j];
+      result[length - i - 1][j] = result[i][j];
     }
   }
 }
@@ -275,10 +260,8 @@ int imgproc_kaleidoscope( struct Image *input_img, struct Image *output_img ) {
   }
   
   //Get it in terms of a two-d array
-  uint32_t topLeftCorner[midpoint][midpoint];
-  getTopLeftCorner(input_img -> width, midpoint, input_img -> data, topLeftCorner);
   uint32_t tempResult[midpoint * 2][midpoint * 2];
-  placeSlice(midpoint * 2, midpoint, topLeftCorner, tempResult);
+  getKal2DRep(input_img -> width, midpoint * 2, midpoint, input_img -> data, tempResult);
 
   //Transcibes it over to the normal data
   int count = 0;
