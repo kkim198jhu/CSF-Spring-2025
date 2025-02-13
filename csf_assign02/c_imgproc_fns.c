@@ -65,20 +65,6 @@ uint32_t getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue,
   return result;
 }
 
-void getGradient(int i, int j, int height, int width, uint32_t * RGBAValue, uint32_t * result) {
-  int64_t floorRow, floorCol;
-  uint64_t tr, tc;
-  floorRow = ((int)(2000 * ((float)i/height))) - 1000;
-  floorCol = ((int)(2000 * ((float)j/width))) - 1000;
-  tr = 1000000 - (floorRow * floorRow);
-  tc = 1000000 - (floorCol * floorCol);
-  
-  // Calculate new rgb values
-  result[0] = (tr * tc * RGBAValue[0]) / 1000000000000L;
-  result[1] = (tr * tc * RGBAValue[1]) / 1000000000000L;
-  result[2] = (tr * tc * RGBAValue[2]) / 1000000000000L;
-}
-
 // Get and reflect slice A across the diagonial to get the top left corner
 //
 // Parameters:
@@ -210,6 +196,8 @@ void imgproc_rgb( struct Image *input_img, struct Image *output_img ) {
 //   input_img - pointer to the input Image
 //   output_img - pointer to the output Image
 void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
+  int64_t floorRow, floorCol;
+  uint64_t tr, tc;
   uint32_t RGBAValue[4];
   uint32_t faded[3];
   int height = input_img -> height;
@@ -221,7 +209,15 @@ void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
     for (int j = 0; j < width; j++) {
       getRGBA(input_img -> data[count], RGBAValue);
       // Calculate gradient for both coordinate
-      getGradient(i, j, height, width, RGBAValue, faded);
+        floorRow = ((int)(2000 * ((float)i/height))) - 1000;
+        floorCol = ((int)(2000 * ((float)j/width))) - 1000;
+        tr = 1000000 - (floorRow * floorRow);
+        tc = 1000000 - (floorCol * floorCol);
+        
+        // Calculate new rgb values
+        faded[0] = (tr * tc * RGBAValue[0]) / 1000000000000L;
+        faded[1] = (tr * tc * RGBAValue[1]) / 1000000000000L;
+        faded[2] = (tr * tc * RGBAValue[2]) / 1000000000000L;
       output_img -> data[count++] = getIntRepresentationOfRGB(faded[0], faded[1], faded[2], RGBAValue[3]);
     }
   }

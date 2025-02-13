@@ -99,4 +99,42 @@ int imgproc_kaleidoscope( struct Image *input_img, struct Image *output_img );
 
 // TODO: add prototypes for your helper functions
 
+// Get the RBGA Value of a data point
+//
+// Parameters:
+//   val  - value of data
+//   result - pointer/list of RGBA storage
+//        red -> index 0
+//        green -> index 1
+//        blue -> index 2
+//        alpha -> index 3
+void getRGBA (uint32_t val, uint32_t * result);
+
+// Get the RBGA Int Representation From the RGBA values
+//
+// Parameters:
+//   red  - value of red (0-255)
+//   green  - value of blue (0-255)
+//   blue  - value of blue (0-255)
+//   alpha  - value of alpha (0-255)
+// Return:
+//   The int representation
+uint32_t getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue, int alpha);
+
+// Get and reflect slice A across the diagonial to get the top left corner
+//
+// Parameters:
+//   midpoint  - half the length
+//   sliceA  -  2D array to the slice A
+//   result  - 2D array to store the result
+void getTopLeftCorner(int totalLength, int midpoint, uint32_t * data, uint32_t result[midpoint][midpoint]);
+
+// Reflect slice A across the y-axis and the across the x axis
+//
+// Parameters:
+//   midpoint  - half the length
+//   topLeft  -  2D array of the topLeft corner
+//   result  - 2D array to store the result
+void placeSlice(int length, int midpoint, uint32_t topLeft[midpoint][midpoint], uint32_t result[length][length]);
+
 #endif // IMGPROC_H
