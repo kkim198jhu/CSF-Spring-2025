@@ -19,6 +19,25 @@
  * Implementations of API functions
  */
 
+.globl getRGBA
+getRGBA:
+	/* TODO: implement */
+	ret
+
+.globl getIntRepresentationOfRGB
+getIntRepresentationOfRGB:
+	/* TODO: implement */
+	ret
+
+.globl getTopLeftCorner
+getTopLeftCorner:
+	/* TODO: implement */
+	ret
+
+.globl placeSlice
+placeSlice:
+	/* TODO: implement */
+	ret
 /*
  * Render an output image containing 4 copies of the original image,
  * refered to as A, B, C, and D in the following diagram:
