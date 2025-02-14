@@ -147,8 +147,33 @@ imgproc_grayscale:
  */
 	.globl imgproc_fade
 imgproc_fade:
-	/* TODO: implement */
+	movl IMAGE_HEIGHT_OFFSET(%rdi), %eax /* Get image weight from struct */
+	movl IMAGE_WIDTH_OFFSET(%rdi), %ebx /* Get image width from struct */
+	
+	movl $0, %r10d /* Index for new image */
+	movl $0, %ecx /* Outter loop variable */
+	
+	.LoutterLoop
+	cmpq %eax, %ecx /* Check if loop variable is less than width */
+	je .LendOutterLoop /* Jump to terminate both loops if equal */
+	movl $0, %edx /* Inner loop variable */
+
+	.LinnerLoop
+	/* Inside */
+	cmpq %ebx, %edx /* Check if loop variable is less than height */
+	je .LendInnerLoop /* End current inner loop iteration */
+	inc %edx /* Increment inner loop variable */ 
+	inc %r10d /* Increment index for new image */
+	jmp .LinnerLoop /* Jump to go to next iteration of inner loop */
+
+	.LendInnerLoop
+	inc %ecx /* Increment outter loop variable */ 
+	addl %ebx, %r10d /* Increase index for new image by width */
+	jmp .LoutterLoop /* Jump to go to next iteration of outter loop */
+
+	.LendOutterLoop
 	ret
+
 
 /*
  * Render a "kaleidoscope" transformation of input_img in output_img.
