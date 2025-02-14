@@ -18,11 +18,41 @@
 /*
  * Implementations of API functions
  */
-
+/*
+* Get the RBGA Value of a data point
+*
+* Parameters:
+*   %rdx  - value of data
+*   %rcx - pointer/list of RGBA storage
+*/
 .globl getRGBA
 getRGBA:
-	/* TODO: implement */
-	ret
+	/*Gets red value*/
+	movq %rdx, %eax /*Sets a temp value eax to the original value*/
+	shr $24, %eax /*Rshifts this by 24 bits*/
+	movq %eax, %rcx /*Assign it into the array*/
+	addq $4 rcx /*Increment it by 4 bytes to get to rcx[1]*/
+
+	/*Gets green value*/
+	movq %rdx, %eax /*Sets a temp value eax to the original value*/
+	shl $8, %eax /*Lshifts by 8*/
+	shr $24, %eax /*Rshifts this by 24 bits*/
+	movq %eax, %rcx /*Assign it into the array*/
+	addq $4 rcx /*Increment it by 4 bytes to get to rcx[2]*/
+
+	/*Gets blue value*/
+	movq %rdx, %eax /*Sets a temp value eax to the original value*/
+	shl $16, %eax /*Lshifts by 8*/
+	shr $24, %eax /*Rshifts this by 24 bits*/
+	movq %eax, %rcx /*Assign it into the array*/
+	addq $4 rcx /*Increment it by 4 bytes to get to rcx[3]*/
+
+	/*Gets alpha value*/
+	movq %rdx, %eax /*Sets a temp value eax to the original value*/
+	shl $24, %eax /*Lshifts by 8*/
+	shr $24, %eax /*Rshifts this by 24 bits*/
+	movq %eax, %rcx /*Assign it into the array*/
+
 
 .globl getIntRepresentationOfRGB
 getIntRepresentationOfRGB:
@@ -79,7 +109,28 @@ imgproc_rgb:
  */
 	.globl imgproc_grayscale
 imgproc_grayscale:
-	/* TODO: implement */
+	movq IMAGE_WIDTH_OFFSET(%rdi), %r8d /*Sets r8d to be the width*/
+	imulq IMAGE_HEIGHT_OFFSET(%rdi), %r8d /*Sets r8d to be the width * height to get the total length*/
+
+	movq $0, %r9d /*Sets r9d to 0 to be the count for the loop*/
+	movq $0, %r10 /*Sets r10d this will be out grayscale value that we get from the helper function*/
+	pushq %r10 /*preserve %r110d and align stack*/
+
+	movq $0, %r12 /*Sets the counter for the temp array*/
+	
+
+	.LforLoopLength /*Starts the for loop to iterate over each pixel*/
+	cmp1 %r8d, %r9d /*Checks if we have ran through all pixels*/
+	jg .LforLoopDone /*Jumps to the end if we are done*/
+	
+	call getRGBA /*Get the function of RGBA*/
+
+	incq %r9d /*Increments r9 for the for loop*/
+
+	jmp .LforLoopLength /*Start loop again*/
+
+	.LforLoopDone
+	popq %rbp
 	ret
 
 /*
