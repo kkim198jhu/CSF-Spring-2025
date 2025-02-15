@@ -24,36 +24,33 @@
 * Get the RBGA Value of a data point
 *
 * Parameters:
-*   %ebx  - value of data
-*   %rcx - pointer/list of RGBA storage
+*   %ecx  - value of data
+*   %rbx - pointer/list of RGBA storage
 */
 .globl getRGBA
 getRGBA:
 	/*Gets red value*/
-	movq %rbx, %rax /*Sets a temp value eax to the original value*/
-	shr $24, %rax /*Rshifts this by 24 bits*/
-	movq %rax, (%rcx) /*Assign it into the array*/
-	addq $4, %rcx /*Increment it by 4 bytes to get to rcx[1]*/
+	movl %ecx, %eax /*Sets a temp value eax to the original value*/
+	shr $24, %eax /*Rshifts this by 24 bits*/
+	movl %eax, (%rbx) /*Assign it into the array*/
 
 	/*Gets green value*/
-	movq %rbx, %rax /*Sets a temp value eax to the original value*/
-	shl $8, %rax /*Lshifts by 8*/
-	shr $24, %rax /*Rshifts this by 24 bits*/
-	movq %rax, (%rcx) /*Assign it into the array*/
-	addq $4, %rcx /*Increment it by 4 bytes to get to rcx[2]*/
+	movl %ecx, %eax /*Sets a temp value eax to the original value*/
+	shl $8, %eax /*Lshifts by 8*/
+	shr $24, %eax /*Rshifts this by 24 bits*/
+	movl %eax, 4(%rbx) /*Assign it into the array*/
 
 	/*Gets blue value*/
-	movq %rbx, %rax /*Sets a temp value eax to the original value*/
-	shl $16, %rax /*Lshifts by 8*/
-	shr $24, %rax /*Rshifts this by 24 bits*/
-	movq %rax, (%rcx) /*Assign it into the array*/
-	addq $4, %rcx /*Increment it by 4 bytes to get to rcx[3]*/
+	movl %ecx, %eax /*Sets a temp value eax to the original value*/
+	shl $16, %eax /*Lshifts by 8*/
+	shr $24, %eax /*Rshifts this by 24 bits*/
+	movl %eax, 8(%rbx) /*Assign it into the array*/
 
 	/*Gets alpha value*/
-	movq %rbx, %rax /*Sets a temp value eax to the original value*/
-	shl $24, %rax /*Lshifts by 8*/
-	shr $24, %rax /*Rshifts this by 24 bits*/
-	movq %rax, (%rcx) /*Assign it into the array*/
+	movl %ecx, %eax /*Sets a temp value eax to the original value*/
+	shl $24, %eax /*Lshifts by 8*/
+	shr $24, %eax /*Rshifts this by 24 bits*/
+	movl %eax, 12(%rbx) /*Assign it into the array*/
 
 	ret
 
@@ -61,25 +58,25 @@ getRGBA:
 * Get the RBGA Int Representation From the RGBA values
 *
 * Parameters:
-*   %r8 - value of red (0-255)
-*   %r9  - value of blue (0-255)
-*   %r10  - value of blue (0-255)
-*   %r11  - value of alpha (0-255)
+*   %r8d - value of red (0-255)
+*   %r9d  - value of blue (0-255)
+*   %r10d  - value of blue (0-255)
+*   %r11d  - value of alpha (0-255)
 * Return:
-*   The int representation (%rsi)
+*   The int representation (%eax)
 */
 .globl getIntRepresentationOfRGB
 getIntRepresentationOfRGB:
-	movq %r8, %rsi /*Add the value red into the parameter*/
-	shl $8, %rsi /*Left shift 8 bits*/
+	movl %r8d, %eax /*Add the value red into the parameter*/
+	shl $8, %eax /*Left shift 8 bits*/
 
-	orq %r9, %rsi /*Add the value blue into the parameter*/
-	shl $8, %rsi /*Left shift 8 bits*/
+	orl %r9d, %eax /*Add the value blue into the parameter*/
+	shl $8, %eax /*Left shift 8 bits*/
 
-	orq %r10, %rsi /*Add the value green into the parameter*/
-	shl $8, %rsi /*Left shift 8 bits*/
+	orl %r10d, %eax /*Add the value green into the parameter*/
+	shl $8, %eax /*Left shift 8 bits*/
 
-	orq %r11, %rsi /*Add the value alpha into the parameter*/
+	orl %r11d, %eax /*Add the value alpha into the parameter*/
 	ret 
 
 .globl getKal2DRep
@@ -132,61 +129,61 @@ imgproc_rgb:
  */
 	.globl imgproc_grayscale
 imgproc_grayscale:
-	movq IMAGE_WIDTH_OFFSET(%rdi), %r8 /*Sets r8 to be the width*/
-	imulq IMAGE_HEIGHT_OFFSET(%rdi), %r8 /*Sets r8 to be the width * height to get the total length*/
-	movq IMAGE_DATA_OFFSET(%rdi), %r11 /*use %r11 as pointer to input data*/
-	movq IMAGE_DATA_OFFSET(%rsi), %r12 /*use %r11 as pointer to output data*/
+	movl IMAGE_WIDTH_OFFSET(%rdi), %r12d /*Sets r12 to be the width*/
+	imull IMAGE_HEIGHT_OFFSET(%rdi), %r12d /*Sets r12 to be the width * height to get the total length*/
+	movq IMAGE_DATA_OFFSET(%rdi), %r13 /*use %r13 as pointer to input data*/
+	movq IMAGE_DATA_OFFSET(%rsi), %r14 /*use %r14 as pointer to output data*/
 
-	movq $0, %r9 /*Sets r9 to 0 to be the count for the loop*/
-	
-	subq $16, %rsp /*Make enough rome in the stack for my temp array*/
-	movq %rsp, %rcx  /* use %rcx as pointer to temp element */
+	pushq %rbp /*Retain rbp and align the stack*/
+
+	movq $0, %rbp /*Sets rbp to 0 to be the count for the loop*/
+
+	subq $32, %rsp /*Make enough rome in the stack for my temp array*/
+	movq %rsp, %rbx  /* use %rcx as pointer to temp element */
 
 .LinputLoop: /*Starts the for loop to iterate over each pixel*/
-	cmpq %r8, %r9 /*Checks if we have ran through all pixels*/
-	jg .LinputLoopDone /*Jumps to the end if we are done*/
+	cmpq %r12, %rbp /*Checks if we have ran through all pixels*/
+	jge .LinputLoopDone /*Jumps to the end if we are done*/
 	
-	movq %r11, %rbx /*Set the value as the first parameter for get RGBA*/
-	movq %rsp, %rcx /*Set the value of the second parameter for get RGBA*/
+	leaq (%r13, %rbp, 4), %rax  /*Get the memory first parameter of 64 bits for get RGBA*/
+	movl (%rax), %ecx /*Set the value as the first parameter into 32 bits for get RGBA*/
+	movq %rsp, %rbx /*Set the value of the second parameter for get RGBA*/
+
 	call getRGBA /*Get the function of RGBA*/
 
-	movq %rsp, %r12 /*Gets the start pointer to the temp array*/
 	movq $0, %r10 /*Grayscale value is 0/reset*/
 
-	movq (%r12), %rax /*Add red to the temp value*/
-	imulq $79, %rax /*Multiply red by 79*/
-	addq %rax, %r10 /*Add it to the grascale value*/
-	addq $4, %r12 /*Move pointer over by 1 index*/
+	movq (%rsp), %r15 /*Add red to the temp value*/
+	imulq $79, %r15 /*Multiply red by 79*/
+	addq %r15, %r10 /*Add it to the grascale value*/
 
-	movq (%r12), %rax /*Add blue to the temp value*/
-	imulq $128, %rax /*Multiply blue by 128*/
-	addq %rax, %r10 /*Add it to the grascale value*/
-	addq $4, %r12 /*Move pointer over by 1 index*/
+	movq 4(%rsp), %r15 /*Add blue to the temp value*/
+	imulq $128, %r15 /*Multiply blue by 128*/
+	addq %r15, %r10 /*Add it to the grascale value*/
 
-	movq (%r12), %rax /*Add green to the temp value*/
-	imulq $49, %rax /*Multiply green by 49*/
-	addq %rax, %r10 /*Add it to the grascale value*/
-	addq $4, %r12 /*Move pointer over by 1 index*/
+	movq 8(%rsp), %r15 /*Add green to the temp value*/
+	imulq $49, %r15 /*Multiply green by 49*/
+	addq %r15, %r10 /*Add it to the grascale value*/
+	addq $4, %rbx /*Move pointer over by 1 index*/
 
-	movq %r10, %rax /*Resuse rdx as a parameter for division*/
-	shr $8, %rax /*divide by 256*/
+	movq %r10, %r15 /*Resuse rdx as a parameter for division*/
+	shr $8, %r15 /*divide by 256*/
 
-	movq %rax, %r8 /*Set the first parameter for getIntRepresentationOfRGB*/
-	movq %rax, %r9 /*Set the second parameter for getIntRepresentationOfRGB*/
-	movq %rax, %r10 /*Set the third parameter for getIntRepresentationOfRGB*/
-	movq (%r12), %r11 /*Set the fourth parameter for getIntRepresentationOfRGB*/
+	movl %r15d, %r8d /*Set the first parameter for getIntRepresentationOfRGB*/
+	movl %r15d, %r9d /*Set the second parameter for getIntRepresentationOfRGB*/
+	movl %r15d, %r10d /*Set the third parameter for getIntRepresentationOfRGB*/
+	movl 12(%rsp), %r11d /*Set the fourth parameter for getIntRepresentationOfRGB*/
+
 	call getIntRepresentationOfRGB
-
-	movl %esi, (%r12) /*Set output of getIntRepresentationOfRGB to output image data*/
-
-	addq $4, %r12 /*Goes to the next output*/
-	addq $4, %r11 /*Goes to the next input*/
-	incq %r9 /*Increments r9 for the for loop*/
+	movl %eax, (%r14, %rbp, 4) /*Set output of getIntRepresentationOfRGB to output image data*/
+	
+	incq %rbp /*Increments rbp for the for loop*/
 
 	jmp .LinputLoop /*Start loop again*/
 
 .LinputLoopDone:
-	addq $16, %rsp
+	addq $32, %rsp
+	popq %rbp
 	ret
 
 /*
