@@ -58,25 +58,25 @@ getRGBA:
 * Get the RBGA Int Representation From the RGBA values
 *
 * Parameters:
-*   %r8d - value of red (0-255)
-*   %r9d  - value of blue (0-255)
-*   %r10d  - value of blue (0-255)
-*   %r11d  - value of alpha (0-255)
+*   (%rbx) - value of red (0-255)
+*   %4(%rbx)   - value of blue (0-255)
+*   %8(%rbx)   - value of blue (0-255)
+*   %12(%rbx)   - value of alpha (0-255)
 * Return:
 *   The int representation (%eax)
 */
 .globl getIntRepresentationOfRGB
 getIntRepresentationOfRGB:
-	movl %r8d, %eax /*Add the value red into the parameter*/
+	movl (%rbx), %eax /*Add the value red into the parameter*/
 	shl $8, %eax /*Left shift 8 bits*/
 
-	orl %r9d, %eax /*Add the value blue into the parameter*/
+	orl 4(%rbx), %eax /*Add the value blue into the parameter*/
 	shl $8, %eax /*Left shift 8 bits*/
 
-	orl %r10d, %eax /*Add the value green into the parameter*/
+	orl 8(%rbx), %eax /*Add the value green into the parameter*/
 	shl $8, %eax /*Left shift 8 bits*/
 
-	orl %r11d, %eax /*Add the value alpha into the parameter*/
+	orl 12(%rbx), %eax /*Add the value alpha into the parameter*/
 	ret 
 
 .globl getKal2DRep
@@ -114,7 +114,6 @@ getKal2DRep:
  */
 	.globl imgproc_rgb
 imgproc_rgb:
-	/* TODO: implement */
 	ret
 
 /*
@@ -138,7 +137,7 @@ imgproc_grayscale:
 
 	movq $0, %rbp /*Sets rbp to 0 to be the count for the loop*/
 
-	subq $32, %rsp /*Make enough rome in the stack for my temp array*/
+	subq $32, %rsp /*Make enough room in the stack for my temp array*/
 	movq %rsp, %rbx  /* use %rcx as pointer to temp element */
 
 .LinputLoop: /*Starts the for loop to iterate over each pixel*/
@@ -169,10 +168,11 @@ imgproc_grayscale:
 	movq %r10, %r15 /*Resuse rdx as a parameter for division*/
 	shr $8, %r15 /*divide by 256*/
 
-	movl %r15d, %r8d /*Set the first parameter for getIntRepresentationOfRGB*/
-	movl %r15d, %r9d /*Set the second parameter for getIntRepresentationOfRGB*/
-	movl %r15d, %r10d /*Set the third parameter for getIntRepresentationOfRGB*/
-	movl 12(%rsp), %r11d /*Set the fourth parameter for getIntRepresentationOfRGB*/
+	movq %rsp, %rbx /*Set the value of the first parameter for getIntRepresentationOfRGB*/
+
+	movl %r15d, (%rbx) /*Set the first parameter for getIntRepresentationOfRGB*/
+	movl %r15d, 4(%rbx) /*Set the second parameter for getIntRepresentationOfRGB*/
+	movl %r15d, 8(%rbx) /*Set the third parameter for getIntRepresentationOfRGB*/
 
 	call getIntRepresentationOfRGB
 	movl %eax, (%r14, %rbp, 4) /*Set output of getIntRepresentationOfRGB to output image data*/

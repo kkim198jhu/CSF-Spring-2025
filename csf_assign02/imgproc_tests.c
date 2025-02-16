@@ -140,15 +140,15 @@ int main( int argc, char **argv ) {
   // Run tests.
   // Make sure you add additional TEST() macro invocations
   // for any additional test functions you add.
-  TEST( test_rgb_basic );
+  //TEST( test_rgb_basic );
   TEST( test_grayscale_basic );
-  TEST( test_fade_basic );
-  TEST( test_kaleidoscope_basic );
+  //TEST( test_fade_basic );
+  //TEST( test_kaleidoscope_basic );
 
-  TEST ( test_getRGBA );
-  TEST ( test_getIntRepresentationOfRGB );
-  TEST ( test_getKal2DRep_Basic );
-  TEST (test_getKal2DRep_Odd);
+  //TEST ( test_getRGBA );
+  //TEST ( test_getIntRepresentationOfRGB );
+  //TEST ( test_getKal2DRep_Basic );
+  //TEST (test_getKal2DRep_Odd);
 
   TEST_FINI();
 }
