@@ -241,6 +241,8 @@ void cleanup( TestObjs *objs ) {
   destroy_img( objs->smiley_rgb_out );
   destroy_img( objs->sq_test );
   destroy_img( objs->sq_test_out );
+  destroy_img( objs->sq_test_out_odd );
+  destroy_img( objs->sq_test_odd );
 
   free( objs );
 }
