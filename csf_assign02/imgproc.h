@@ -119,7 +119,7 @@ void getRGBA (uint32_t val, uint32_t * result);
 //   alpha  - value of alpha (0-255)
 // Return:
 //   The int representation
-uint32_t getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue, int alpha);
+uint32_t getIntRepresentationOfRGB (uint32_t results[4]);
 
 // Get and reflect slice A across the diagonial to get the top left corner
 //

@@ -141,12 +141,12 @@ int main( int argc, char **argv ) {
   // Make sure you add additional TEST() macro invocations
   // for any additional test functions you add.
   TEST( test_rgb_basic );
-  //TEST( test_grayscale_basic );
+  TEST( test_grayscale_basic );
   //TEST( test_fade_basic );
   //TEST( test_kaleidoscope_basic );
 
-  //TEST ( test_getRGBA );
-  //TEST ( test_getIntRepresentationOfRGB );
+  TEST ( test_getRGBA );
+  TEST ( test_getIntRepresentationOfRGB );
   //TEST ( test_getKal2DRep_Basic );
   //TEST (test_getKal2DRep_Odd);
 
@@ -453,6 +453,7 @@ void test_getRGBA( TestObjs *objs ) {
 
   // Test case 1: RGBA(255, 128, 64, 32)
   getRGBA(0xFF804020, result);
+  
   ASSERT_SAME(result[0], 0xFF); // Red
   ASSERT_SAME(result[1], 0x80); // Green
   ASSERT_SAME(result[2], 0x40); // Blue
@@ -478,23 +479,45 @@ void test_getRGBA( TestObjs *objs ) {
   ASSERT_SAME(result[1], 0x20);
   ASSERT_SAME(result[2], 0x30);
   ASSERT_SAME(result[3], 0x40);
+  
 }
 
 void test_getIntRepresentationOfRGB( TestObjs *objs ) {
+    uint32_t result[4];
     // Test case 1: RGBA(255, 128, 64, 32) -> 0xFF804020
-    ASSERT_SAME(getIntRepresentationOfRGB(0xFF, 0x80, 0x40, 0x20), 0xFF804020);
+    result[0] = 0xFF;
+    result[1] = 0x80;
+    result[2] = 0x40;
+    result[3] = 0x20;
+    ASSERT_SAME(getIntRepresentationOfRGB(result), 0xFF804020);
 
     // Test case 2: RGBA(0, 0, 0, 0) -> 0x00000000
-    ASSERT_SAME(getIntRepresentationOfRGB(0x00, 0x00, 0x00, 0x00), 0x00000000);
+    result[0] = 0x00;
+    result[1] = 0x00;
+    result[2] = 0x00;
+    result[3] = 0x00;
+    ASSERT_SAME(getIntRepresentationOfRGB(result), 0x00000000);
 
     // Test case 3: RGBA(255, 255, 255, 255) -> 0xFFFFFFFF
-    ASSERT_SAME(getIntRepresentationOfRGB(0xFF, 0xFF, 0xFF, 0xFF), 0xFFFFFFFF);
+    result[0] = 0xFF;
+    result[1] = 0xFF;
+    result[2] = 0xFF;
+    result[3] = 0xFF;
+    ASSERT_SAME(getIntRepresentationOfRGB(result), 0xFFFFFFFF);
 
     // Test case 4: RGBA(16, 32, 48, 64) -> 0x10203040
-    ASSERT_SAME(getIntRepresentationOfRGB(0x10, 0x20, 0x30, 0x40), 0x10203040);
+    result[0] = 0x10;
+    result[1] = 0x20;
+    result[2] = 0x30;
+    result[3] = 0x40;
+    ASSERT_SAME(getIntRepresentationOfRGB(result), 0x10203040);
 
     // Test case 5: RGBA(1, 2, 3, 4) -> 0x01020304
-    ASSERT_SAME(getIntRepresentationOfRGB(0x01, 0x02, 0x03, 0x04), 0x01020304);
+    result[0] = 0x01;
+    result[1] = 0x02;
+    result[2] = 0x03;
+    result[3] = 0x04;
+    ASSERT_SAME(getIntRepresentationOfRGB(result), 0x01020304);
 }
 
 void test_getKal2DRep_Basic(TestObjs *objs){

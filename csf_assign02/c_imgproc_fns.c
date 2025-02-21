@@ -44,23 +44,23 @@ void getRGBA (uint32_t val, uint32_t * result){
 //   alpha  - value of alpha (0-255)
 // Return:
 //   The int representation
-uint32_t getIntRepresentationOfRGB (uint32_t red, uint32_t green, uint32_t blue, int alpha){
+uint32_t getIntRepresentationOfRGB (uint32_t results[4]){
   uint32_t result = 0;
 
   // Sets the red value
-  result |= red;
+  result |= results[0];
 
   // Sets the green value
   result = result << 8;
-  result |= green;
+  result |= results[1];
 
   // Sets the blue value
   result = result << 8;
-  result |= blue;
+  result |= results[2];
 
   // Sets the alpha value
   result = result << 8;
-  result |= alpha;
+  result |= results[3];
 
   return result;
 }
@@ -108,6 +108,7 @@ void getKal2DRep(int totalLength, int length, int midpoint, uint32_t * data, uin
 //                pixels should be stored)
 void imgproc_grayscale( struct Image *input_img, struct Image *output_img ) {
   uint32_t RGBAValue[4];
+  uint32_t tempVar[4];
   uint32_t grayValue;
   int totalLength = input_img -> width * input_img -> height;
 
@@ -118,7 +119,12 @@ void imgproc_grayscale( struct Image *input_img, struct Image *output_img ) {
     grayValue = (79 * RGBAValue[0] + 128 * RGBAValue[1] + 49 * RGBAValue[2])/256;
 
     // Assigned the grayscale version of pixels
-    output_img -> data[i] = getIntRepresentationOfRGB (grayValue, grayValue, grayValue, RGBAValue[3]);
+    tempVar[0] = grayValue;
+    tempVar[1] = grayValue;
+    tempVar[2] = grayValue;
+    tempVar[3] = RGBAValue[3];
+
+    output_img -> data[i] = getIntRepresentationOfRGB (tempVar);
   }
 }
 
@@ -151,19 +157,32 @@ void imgproc_grayscale( struct Image *input_img, struct Image *output_img ) {
 //                input image)
 void imgproc_rgb( struct Image *input_img, struct Image *output_img ) {
   uint32_t RGBAValue[4];
+  uint32_t tempVar[4];
   int height = input_img -> height;
   int width = input_img -> width;
   int count = 0;
+  
 
   // Goes through each pixel in input
   for (int i = 0; i < height; i++) {
     for (int j = 0; j < width; j++) {
       getRGBA(input_img -> data[i*width+j], RGBAValue);
+      tempVar[3] =  RGBAValue[3];
       // Set each quardrant in output, calculates new index
-      output_img -> data[count] = getIntRepresentationOfRGB(RGBAValue[0], RGBAValue[1], RGBAValue[2], RGBAValue[3]);
-      output_img -> data[count+width] = getIntRepresentationOfRGB(RGBAValue[0], 0, 0, RGBAValue[3]);
-      output_img -> data[count+width*height*2] = getIntRepresentationOfRGB(0, RGBAValue[1], 0, RGBAValue[3]);
-      output_img -> data[count+width*height*2+width] = getIntRepresentationOfRGB(0, 0, RGBAValue[2], RGBAValue[3]);
+      output_img -> data[count] = getIntRepresentationOfRGB(RGBAValue);
+
+      tempVar[0] = RGBAValue[0];
+      tempVar[1] = 0;
+      tempVar[2] = 0;
+      output_img -> data[count+width] = getIntRepresentationOfRGB(tempVar);
+
+      tempVar[0] = 0;
+      tempVar[1] = RGBAValue[1];
+      output_img -> data[count+width*height*2] = getIntRepresentationOfRGB(tempVar);
+
+      tempVar[1] = 0;
+      tempVar[2] = RGBAValue[2];
+      output_img -> data[count+width*height*2+width] = getIntRepresentationOfRGB(tempVar);
       count++;
     }
     count+=width;
@@ -185,6 +204,7 @@ void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
   uint64_t tr, tc;
   uint32_t RGBAValue[4];
   uint32_t faded[3];
+  uint32_t tempVar[4];
   int height = input_img -> height;
   int width = input_img -> width;
   int count = 0;
@@ -203,7 +223,11 @@ void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
         faded[0] = (tr * tc * RGBAValue[0]) / 1000000000000L;
         faded[1] = (tr * tc * RGBAValue[1]) / 1000000000000L;
         faded[2] = (tr * tc * RGBAValue[2]) / 1000000000000L;
-      output_img -> data[count++] = getIntRepresentationOfRGB(faded[0], faded[1], faded[2], RGBAValue[3]);
+        tempVar[0] = faded[0];
+        tempVar[1] = faded[1];
+        tempVar[2] = faded[2];
+        tempVar[3] = RGBAValue[3];
+      output_img -> data[count++] = getIntRepresentationOfRGB(tempVar);
     }
   }
 }
