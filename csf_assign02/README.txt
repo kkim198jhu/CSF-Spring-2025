@@ -3,8 +3,18 @@ Names of team members:
     Kyle Kim - kkim198
 Contributions of each team member:
     Bella Lu -
-        RGB
-        Fade
+        MS1:
+            Helper Functions
+            RGB
+            Fade
+        MS2:
+            Helper Functions
+            RGB
     Kyle Kim -
-        Grayscale
-        Kaleidoscope
+        MS1:
+            Helper Functions
+            Grayscale
+            Kaleidoscope
+        MS2:
+            Helper Functions
+            Grayscale
