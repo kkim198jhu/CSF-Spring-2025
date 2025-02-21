@@ -228,12 +228,10 @@ imgproc_grayscale:
 	movq IMAGE_DATA_OFFSET(%rdi), %r13 /*use %r13 as pointer to input data*/
 	movq IMAGE_DATA_OFFSET(%rsi), %r14 /*use %r14 as pointer to output data*/
 
-	pushq %rdx /*Retain rbp and align the stack*/
-
 	movq $0, %rdx /*Sets rbp to 0 to be the count for the loop*/
 
 	subq $32, %rsp /*Make enough room in the stack for my temp array*/
-	subq $32, %rbp
+	subq $32, %rbp /*Make enough room in the stack for another temp array*/
 	movq %rsp, %rbx  /* use %rcx as pointer to temp element */
 
 .LinputLoop: /*Starts the for loop to iterate over each pixel*/
@@ -280,9 +278,8 @@ imgproc_grayscale:
 	jmp .LinputLoop /*Start loop again*/
 
 .LinputLoopDone:
-	addq $32, %rsp
-	addq $32, %rbp
-	popq %rdx
+	addq $32, %rsp /*Restore the stackstack for my temp array*/
+	addq $32, %rbp /*Restore the stackstack for my temp array*/
 	ret
 
 /*
