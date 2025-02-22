@@ -322,6 +322,8 @@ imgproc_fade:
 	call getRGBA /* Get RGBA value of pixel */
 	mov %r12, %rdi /* Restore the memory of %rdi */
 	
+	pushq %rax /* Save pointer before idivq */
+
 	/* Calculate row coords */
 	movq %r8, %r11 /* Index of pixel row (x) */
 	imulq $2000000000, %r11 /* 2000000000 * x */
@@ -376,6 +378,8 @@ imgproc_fade:
 	cqo /* Extend to rdx */
 	idivq %r13 /* tr * tc * RGBAValue[2] / 1000000000000 */
 	movl %eax, 40(%rsp) /* Set the third parameter for getIntRepresentationOfRGB */
+
+	popq %rax   /* Restore pointer after idivq */
 
 	/* Alpha */
 	movq 12(%rsp), %r11 /* Temp var */
