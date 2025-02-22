@@ -294,26 +294,32 @@ imgproc_grayscale:
  *   %rsi - pointer to the output Image
  */
 	.globl imgproc_fade
-
 imgproc_fade:
-	subq $48, %rsp /* Make enough room in the stack for another temp array */
+	subq $48, %rsp /* Make enough room in the stack for temp array */
 	movl IMAGE_HEIGHT_OFFSET(%rdi), %r12d /* Get image height from struct */
-	movq %r12, 16(%rsp) /* Move height into rsp */
+	movl %r12d, 16(%rsp) /* Move height into rsp */
     movl IMAGE_WIDTH_OFFSET(%rdi), %r12d /* Get image width from struct */
-	movq %r12, 24(%rsp) /* Move width into later part of rsp */
+	movl %r12d, 24(%rsp) /* Move width into later part of rsp */
 	movq IMAGE_DATA_OFFSET(%rdi), %r14 /* Use %r14 as pointer to input data */
 	movq IMAGE_DATA_OFFSET(%rsi), %r15 /* Use %r15 as pointer to output data */
     movq $0, %r10 /* Index for new image (count) */
     movq $0, %r8 /* Outter loop variable */
 	mov %rdi, %r12 /* Retain the memory of %rdi */
 	movq $0, %rdx /* Sets rdx to 0 to be the count for the loop */
-    
+
 .LoutterForLoop:
-    cmp 16(%rsp), %r8 /* Check if loop variable is less than height */
+    cmpl 16(%rsp), %r8d /* Check if loop variable is less than height */
     jge .LendOutterForLoop /* Jump to terminate both loops if greater than */
     movq $0, %r9 /* Inner loop variable */
 
 .LinnerForLoop:
+	movq $0, %rbx
+	movq $0, %rdx
+	movq $0, %rax
+
+	movq %r8, %r10 /* store i (outter loop variable) into temp variable */
+    imull 24(%rsp), %r10d /* Multiply i by width (%r13d) */
+    addq %r9, %r10 /* i*width + j (inner loop variable) */
 	leaq (%r14, %r10, 4), %rbx /* Get the memory first parameter of 64 bits for get RGBA */
 
 	movl (%rbx), %edi /* Set the value as the first parameter to input_img -> data[count] */
@@ -321,65 +327,60 @@ imgproc_fade:
 
 	call getRGBA /* Get RGBA value of pixel */
 	mov %r12, %rdi /* Restore the memory of %rdi */
-	
-	pushq %rax /* Save pointer before idivq */
 
 	/* Calculate row coords */
 	movq %r8, %r11 /* Index of pixel row (x) */
-	imulq $2000000000, %r11 /* 2000000000 * x */
+	imulq $2000, %r11 /* 2000 * x */
 	movq %r11, %rax /* Move into rax, which is numerator */
-	movq $1000000, %r11
-	cqo
-	idivq %r11 /* rax / 1000000, rax contains quotient */
+	movq $0, %r13
+	movl 16(%rsp), %r13d
+	idiv %r13 /* rax / height, rax contains quotient */
 	subq $1000, %rax /* floorRow = ((int)(2000 * ((float)i/height))) - 1000 */
 	imulq %rax, %rax /* floorRow * floorRow */
-	neg %rax
-	addq $1000000, %rax /* tr */
-	movq %rax, %r11 /* tr */
+	movq $1000000, %r13
+	subq %rax, %r13 /* tr */
 
 	/* Calculate col coords */
-	movq %r9, %r13 /* Index of pixel col (x) */
-	imulq $2000000000, %r13 /* 2000000000 * x */
-	movq %r13, %rax /* Move into rax, which is numerator */
-	movq $1000000, %r13
-	cqo
-	idivq %r13 /* rax / 1000000, rax contains quotient */
-	subq $1000, %rax /* floorCol = ((int)(2000 * ((float)j/height))) - 1000 */
+	movq $0, %rdx
+	movq $0, %rax
+	movq %r9, %r11 /* Index of pixel col (x) */
+	imulq $2000, %r11 /* 20000 * x */
+	movq %r11, %rax /* Move into rax, which is numerator */
+	movq $0, %r10
+	movl 24(%rsp), %r10d
+	idiv %r10 /* rax / width, rax contains quotient */
+	subq $1000, %rax /* floorCol = ((int)(2000 * ((float)j/width))) - 1000 */
 	imulq %rax, %rax /* floorCol * floorCol */
-	neg %rax
-	addq $1000000, %rax /* tc */
-	movq %rax, %r13 /* tc */
-	imulq %r11, %r13 /* r13 = tr * tc */
-	movq %r13, %rdx
+	movq $1000000, %r10
+	subq %rax, %r10 /* tc */
+
+	imulq %r10, %r13 /* r13 = tr * tc */
+
+	movq $1000000000000, %r10
 
 	/* Faded red */
-	movq %rdx, %r11 /* r11 = rdx */
-	imulq (%rsp), %r11 /* tr * tc * RGBAValue[0] */
+	movq %r13, %r11 /* r11 = r12 */
+	imull (%rsp), %r11d /* tr * tc * RGBAValue[0] */
 	movq %r11, %rax /* Move into rax, which is numerator */
-	movq $1000000000000, %r13
-	cqo /* Extend to rdx */
-	idivq %r13 /* tr * tc * RGBAValue[0] / 1000000000000 */
+	movq $0, %rdx
+	idivq %r10 /* tr * tc * RGBAValue[0] / 1000000000000 */
 	movl %eax, 32(%rsp) /* Set the first parameter for getIntRepresentationOfRGB */
 
 	/* Faded green */
-	movq %rdx, %r11 /* r11 = rdx */
-	imulq 4(%rsp), %r11 /* tr * tc * RGBAValue[1] */
+	movq %r13, %r11 /* r11 = r12 */
+	imull 4(%rsp), %r11d /* tr * tc * RGBAValue[1] */
 	movq %r11, %rax /* Move into rax, which is numerator */
-	movq $1000000000000, %r13
-	cqo /* Extend to rdx */
-	idivq %r13 /* tr * tc * RGBAValue[1] / 1000000000000 */
-	movl %eax, 36(%rsp) /* Set the seond parameter for getIntRepresentationOfRGB */\
+	movq $0, %rdx
+	idivq %r10 /* tr * tc * RGBAValue[1] / 1000000000000 */
+	movl %eax, 36(%rsp) /* Set the seond parameter for getIntRepresentationOfRGB */
 
 	/* Faded blue */
-	movq %rdx, %r11 /* r11 = rdx */
-	imulq 8(%rsp), %r11 /* tr * tc * RGBAValue[2] */
+	movq %r13, %r11 /* r11 = r12 */
+	imull 8(%rsp), %r11d /* tr * tc * RGBAValue[2] */
 	movq %r11, %rax /* Move into rax, which is numerator */
-	movq $1000000000000, %r13
-	cqo /* Extend to rdx */
-	idivq %r13 /* tr * tc * RGBAValue[2] / 1000000000000 */
+	movq $0, %rdx
+	idivq %r10 /* tr * tc * RGBAValue[2] / 1000000000000 */
 	movl %eax, 40(%rsp) /* Set the third parameter for getIntRepresentationOfRGB */
-
-	popq %rax   /* Restore pointer after idivq */
 
 	/* Alpha */
 	movq 12(%rsp), %r11 /* Temp var */
@@ -387,11 +388,13 @@ imgproc_fade:
 
 	lea 32(%rsp), %rdi /* Moves the array into the parameter */
 	call getIntRepresentationOfRGB
+	movq %r8, %r10 /* store i (outter loop variable) into temp variable */
+    imull 24(%rsp), %r10d /* Multiply i by width (%r13d) */
+    addq %r9, %r10 /* i*width + j (inner loop variable) */
 	movl %eax, (%r15, %r10, 4) /* Set output of getIntRepresentationOfRGB to output image data */
 
 	incq %r9 /* Increment inner loop variable */ 
-    incq %r10 /* Increment index for new image */
-    cmp 24(%rsp), %r9 /* Check if loop variable is less than width */
+    cmpl 24(%rsp), %r9d /* Check if loop variable is less than width */
     jge .LendInnerForLoop /* End current inner loop iteration */
     
     jmp .LinnerForLoop /* Jump to go to next iteration of inner loop */
