@@ -306,7 +306,6 @@ imgproc_fade:
     movq $0, %r10 /* Index for new image (count) */
     movq $0, %r8 /* Outter loop variable */
 	mov %rdi, %r12 /* Retain the memory of %rdi */
-
 	movq $0, %rdx /* Sets rdx to 0 to be the count for the loop */
     
 .LoutterForLoop:
@@ -315,27 +314,76 @@ imgproc_fade:
     movq $0, %r9 /* Inner loop variable */
 
 .LinnerForLoop:
-	leaq (%r14, %rdx, 4), %rbx /* Get the memory first parameter of 64 bits for get RGBA */
+	leaq (%r14, %r10, 4), %rbx /* Get the memory first parameter of 64 bits for get RGBA */
 
-	movl (%r10), %edi /* Set the value as the first parameter to count */
+	movl (%rbx), %edi /* Set the value as the first parameter to input_img -> data[count] */
 	movq %rsp, %rax /* Set the value of the second parameter for get RGBA */
 
 	call getRGBA /* Get RGBA value of pixel */
 	mov %r12, %rdi /* Restore the memory of %rdi */
 	
-	/* Calculate fade */
-	movq (%rsp), %r11 /* Temp var */
-	movl %r11d, 32(%rsp) /* Set the first parameter for getIntRepresentationOfRGB */
-	movq 4(%rsp), %r11 /* Temp var */
-	movl %r11d, 36(%rsp) /* Set the second parameter for getIntRepresentationOfRGB */
-	movq 8(%rsp), %r11 /* Temp var */
-	movl %r11d, 40(%rsp) /* Set the third parameter for getIntRepresentationOfRGB */
+	/* Calculate row coords */
+	movq %r8, %r11 /* Index of pixel row (x) */
+	imulq $2000000000, %r11 /* 2000000000 * x */
+	movq %r11, %rax /* Move into rax, which is numerator */
+	movq $1000000, %r11
+	cqo
+	idivq %r11 /* rax / 1000000, rax contains quotient */
+	subq $1000, %rax /* floorRow = ((int)(2000 * ((float)i/height))) - 1000 */
+	imulq %rax, %rax /* floorRow * floorRow */
+	neg %rax
+	addq $1000000, %rax /* tr */
+	movq %rax, %r11 /* tr */
+
+	/* Calculate col coords */
+	movq %r9, %r13 /* Index of pixel col (x) */
+	imulq $2000000000, %r13 /* 2000000000 * x */
+	movq %r13, %rax /* Move into rax, which is numerator */
+	movq $1000000, %r13
+	cqo
+	idivq %r13 /* rax / 1000000, rax contains quotient */
+	subq $1000, %rax /* floorCol = ((int)(2000 * ((float)j/height))) - 1000 */
+	imulq %rax, %rax /* floorCol * floorCol */
+	neg %rax
+	addq $1000000, %rax /* tc */
+	movq %rax, %r13 /* tc */
+	imulq %r11, %r13 /* r13 = tr * tc */
+	movq %r13, %rdx
+
+	/* Faded red */
+	movq %rdx, %r11 /* r11 = rdx */
+	imulq (%rsp), %r11 /* tr * tc * RGBAValue[0] */
+	movq %r11, %rax /* Move into rax, which is numerator */
+	movq $1000000000000, %r13
+	cqo /* Extend to rdx */
+	idivq %r13 /* tr * tc * RGBAValue[0] / 1000000000000 */
+	movl %eax, 32(%rsp) /* Set the first parameter for getIntRepresentationOfRGB */
+
+	/* Faded green */
+	movq %rdx, %r11 /* r11 = rdx */
+	imulq 4(%rsp), %r11 /* tr * tc * RGBAValue[1] */
+	movq %r11, %rax /* Move into rax, which is numerator */
+	movq $1000000000000, %r13
+	cqo /* Extend to rdx */
+	idivq %r13 /* tr * tc * RGBAValue[1] / 1000000000000 */
+	movl %eax, 36(%rsp) /* Set the seond parameter for getIntRepresentationOfRGB */\
+
+	/* Faded blue */
+	movq %rdx, %r11 /* r11 = rdx */
+	imulq 8(%rsp), %r11 /* tr * tc * RGBAValue[2] */
+	movq %r11, %rax /* Move into rax, which is numerator */
+	movq $1000000000000, %r13
+	cqo /* Extend to rdx */
+	idivq %r13 /* tr * tc * RGBAValue[2] / 1000000000000 */
+	movl %eax, 40(%rsp) /* Set the third parameter for getIntRepresentationOfRGB */
+
+	/* Alpha */
 	movq 12(%rsp), %r11 /* Temp var */
     movl %r11d, 44(%rsp) /* Set the fourth parameter for getIntRepresentationOfRGB */
-	lea 32(%rsp), %rdi /*Moves the array into the parameter*/
+
+	lea 32(%rsp), %rdi /* Moves the array into the parameter */
 	call getIntRepresentationOfRGB
-	movq %r10, %rdx /* set rbp to be count, rbp is a temp variable to calculate new indicies */
-	movl %eax, (%r15, %rdx, 4) /*Set output of getIntRepresentationOfRGB to output image data*/
+	movl %eax, (%r15, %r10, 4) /* Set output of getIntRepresentationOfRGB to output image data */
 
 	incq %r9 /* Increment inner loop variable */ 
     incq %r10 /* Increment index for new image */
@@ -345,16 +393,12 @@ imgproc_fade:
     jmp .LinnerForLoop /* Jump to go to next iteration of inner loop */
 
 .LendInnerForLoop:
-    
     incq %r8 /* Increment outter loop variable */ 
-    addq 24(%rsp), %r10 /* Increase index for new image by width */
     jmp .LoutterForLoop /* Jump to go to next iteration of outter loop */
 
 .LendOutterForLoop:
 	addq $48, %rsp /* Restore rsp */
     ret
-
-
 
 /*
  * Render a "kaleidoscope" transformation of input_img in output_img.
