@@ -203,8 +203,7 @@ void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
   int64_t floorRow, floorCol;
   uint64_t tr, tc;
   uint32_t RGBAValue[4];
-  uint32_t faded[3];
-  uint32_t tempVar[4];
+  uint32_t faded[4];
   int height = input_img -> height;
   int width = input_img -> width;
   int count = 0;
@@ -223,11 +222,8 @@ void imgproc_fade( struct Image *input_img, struct Image *output_img ) {
         faded[0] = (tr * tc * RGBAValue[0]) / 1000000000000L;
         faded[1] = (tr * tc * RGBAValue[1]) / 1000000000000L;
         faded[2] = (tr * tc * RGBAValue[2]) / 1000000000000L;
-        tempVar[0] = faded[0];
-        tempVar[1] = faded[1];
-        tempVar[2] = faded[2];
-        tempVar[3] = RGBAValue[3];
-      output_img -> data[count++] = getIntRepresentationOfRGB(tempVar);
+        faded[3] = RGBAValue[3];
+      output_img -> data[count++] = getIntRepresentationOfRGB(faded);
     }
   }
 }

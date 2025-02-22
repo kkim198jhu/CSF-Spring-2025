@@ -154,10 +154,10 @@ imgproc_rgb:
 	movl %r11d, 40(%rsp) /* Set the third parameter for getIntRepresentationOfRGB */
 	movq 12(%rsp), %r11 /* Temp var */
     movl %r11d, 44(%rsp) /* Set the fourth parameter for getIntRepresentationOfRGB */
-	lea 32(%rsp), %rdi /*Moves the array into the parameter*/
+	lea 32(%rsp), %rdi /* Moves the array into the parameter */
 	call getIntRepresentationOfRGB
-	movq %r10, %rdx /* set rbp to be count, rbp is a temp variable to calculate new indicies */
-	movl %eax, (%r15, %rdx, 4) /*Set output of getIntRepresentationOfRGB to output image data*/
+	movq %r10, %rdx /* set rdx to be count, rdx is a temp variable to calculate new indicies */
+	movl %eax, (%r15, %rdx, 4) /* Set output of getIntRepresentationOfRGB to output image data */
 
 	/* Red version */
 	movq (%rsp), %r11 /* Temp var */
@@ -169,7 +169,7 @@ imgproc_rgb:
 	lea 32(%rsp), %rdi /* Moves the array into the parameter */
 	call getIntRepresentationOfRGB
 	addq 24(%rsp), %rdx /* count + width */
-	movl %eax, (%r15, %rdx, 4) /*Set output of getIntRepresentationOfRGB to output image data*/
+	movl %eax, (%r15, %rdx, 4) /* Set output of getIntRepresentationOfRGB to output image data */
 
 	/* Green version */
 	movl $0, 32(%rsp) /* Set the first parameter for getIntRepresentationOfRGB */
@@ -180,11 +180,11 @@ imgproc_rgb:
     movl %r11d, 44(%rsp) /* Set the fourth parameter for getIntRepresentationOfRGB */
 	lea 32(%rsp), %rdi /*Moves the array into the parameter*/
 	call getIntRepresentationOfRGB
-	movq 16(%rsp), %rdx /* set rbp to be height */
+	movq 16(%rsp), %rdx /* set rdx to be height */
 	imulq 24(%rsp), %rdx /* height * width */
 	shl $1, %rdx /* width * height * 2 */
 	addq %r10, %rdx /* count + width * height * 2 */
-	movl %eax, (%r15, %rdx, 4) /*Set output of getIntRepresentationOfRGB to output image data*/
+	movl %eax, (%r15, %rdx, 4) /* Set output of getIntRepresentationOfRGB to output image data */
 
 	/* Blue version */
 	movl $0, 32(%rsp) /* Set the first parameter for getIntRepresentationOfRGB */
@@ -193,10 +193,10 @@ imgproc_rgb:
 	movl %r11d, 40(%rsp) /* Set the third parameter for getIntRepresentationOfRGB */
 	movq 12(%rsp), %r11 /* Temp var */
     movl %r11d, 44(%rsp) /* Set the fourth parameter for getIntRepresentationOfRGB */
-	lea 32(%rsp), %rdi /*Moves the array into the parameter*/
+	lea 32(%rsp), %rdi /* Moves the array into the parameter */
 	call getIntRepresentationOfRGB
 	addq 24(%rsp), %rdx /* count + width * height * 2 + width */
-	movl %eax, (%r15, %rdx, 4) /*Set output of getIntRepresentationOfRGB to output image data*/
+	movl %eax, (%r15, %rdx, 4) /* Set output of getIntRepresentationOfRGB to output image data */
 
 	incq %r9 /* Increment inner loop variable */ 
     incq %r10 /* Increment index for new image */
@@ -296,7 +296,64 @@ imgproc_grayscale:
 	.globl imgproc_fade
 
 imgproc_fade:
-	ret
+	subq $48, %rsp /* Make enough room in the stack for another temp array */
+	movl IMAGE_HEIGHT_OFFSET(%rdi), %r12d /* Get image height from struct */
+	movq %r12, 16(%rsp) /* Move height into rsp */
+    movl IMAGE_WIDTH_OFFSET(%rdi), %r12d /* Get image width from struct */
+	movq %r12, 24(%rsp) /* Move width into later part of rsp */
+	movq IMAGE_DATA_OFFSET(%rdi), %r14 /* Use %r14 as pointer to input data */
+	movq IMAGE_DATA_OFFSET(%rsi), %r15 /* Use %r15 as pointer to output data */
+    movq $0, %r10 /* Index for new image (count) */
+    movq $0, %r8 /* Outter loop variable */
+	mov %rdi, %r12 /* Retain the memory of %rdi */
+
+	movq $0, %rdx /* Sets rdx to 0 to be the count for the loop */
+    
+.LoutterForLoop:
+    cmp 16(%rsp), %r8 /* Check if loop variable is less than height */
+    jge .LendOutterForLoop /* Jump to terminate both loops if greater than */
+    movq $0, %r9 /* Inner loop variable */
+
+.LinnerForLoop:
+	leaq (%r14, %rdx, 4), %rbx /* Get the memory first parameter of 64 bits for get RGBA */
+
+	movl (%r10), %edi /* Set the value as the first parameter to count */
+	movq %rsp, %rax /* Set the value of the second parameter for get RGBA */
+
+	call getRGBA /* Get RGBA value of pixel */
+	mov %r12, %rdi /* Restore the memory of %rdi */
+	
+	/* Calculate fade */
+	movq (%rsp), %r11 /* Temp var */
+	movl %r11d, 32(%rsp) /* Set the first parameter for getIntRepresentationOfRGB */
+	movq 4(%rsp), %r11 /* Temp var */
+	movl %r11d, 36(%rsp) /* Set the second parameter for getIntRepresentationOfRGB */
+	movq 8(%rsp), %r11 /* Temp var */
+	movl %r11d, 40(%rsp) /* Set the third parameter for getIntRepresentationOfRGB */
+	movq 12(%rsp), %r11 /* Temp var */
+    movl %r11d, 44(%rsp) /* Set the fourth parameter for getIntRepresentationOfRGB */
+	lea 32(%rsp), %rdi /*Moves the array into the parameter*/
+	call getIntRepresentationOfRGB
+	movq %r10, %rdx /* set rbp to be count, rbp is a temp variable to calculate new indicies */
+	movl %eax, (%r15, %rdx, 4) /*Set output of getIntRepresentationOfRGB to output image data*/
+
+	incq %r9 /* Increment inner loop variable */ 
+    incq %r10 /* Increment index for new image */
+    cmp 24(%rsp), %r9 /* Check if loop variable is less than width */
+    jge .LendInnerForLoop /* End current inner loop iteration */
+    
+    jmp .LinnerForLoop /* Jump to go to next iteration of inner loop */
+
+.LendInnerForLoop:
+    
+    incq %r8 /* Increment outter loop variable */ 
+    addq 24(%rsp), %r10 /* Increase index for new image by width */
+    jmp .LoutterForLoop /* Jump to go to next iteration of outter loop */
+
+.LendOutterForLoop:
+	addq $48, %rsp /* Restore rsp */
+    ret
+
 
 
 /*
