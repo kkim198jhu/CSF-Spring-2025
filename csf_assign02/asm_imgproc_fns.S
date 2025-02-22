@@ -399,7 +399,138 @@ imgproc_fade:
  */
 	.globl imgproc_kaleidoscope
 imgproc_kaleidoscope:
-	/* TODO: implement */
+    push %rbp /* Retain rbp */
+	subq $32, %rsp /* Make enough room in the stack for another temp array */
+	movl IMAGE_HEIGHT_OFFSET(%rdi), %r14d /* Get image height from struct */
+	movl %r14d, (%rsp) /* Move height into rsp */
+    movl IMAGE_WIDTH_OFFSET(%rdi), %r14d /* Get image width from struct */
+	movl %r14d, 4(%rsp) /* Move width into later part of rsp */
+	cmpl (%rsp), %r14d /* Makes sure that width and height are equal */
+	je .EqualWidthAndHeight /* Makes sure that width and height are equal and jumps if not */
+
+	movq $0, %rax /* Sets return value to 0 as it fails*/
+	jmp .End /* Jumps to the end ignoring Equal */
+
+.EqualWidthAndHeight:
+	movq IMAGE_DATA_OFFSET(%rdi), %r12 /* Use %r12 as pointer to input data */
+	movq IMAGE_DATA_OFFSET(%rsi), %r13 /* Use %r13 as pointer to output data */
+
+	movq (%rsp), %rax /* Set rax to the height */
+	movq $2, %r14 /* Move 2 to divide as $2 doesn't work with idiv*/
+	movq $0, %rdx /* Intializes %rdx*/
+	idiv %r14 /* Divide by 2 and set %rdx to the %rax mod 2 */
+
+	movl %eax, 8(%rsp) /* Move the new midpoint to 8(%rsp) */
+	movl %eax, 16(%rsp) /* Move the true midpoint to 16(%rsp) */
+
+	movq $0, %r14 /* Move 0 to divide to compare two 64 registers*/
+	cmp %rdx, %r14 /* Checks if it is even */
+	je .WidthIsEven /* Jump if it is*/
+	addq $1, 8(%rsp) /* Add one to midpoint if it is odd */
+	
+.WidthIsEven:
+	movq 8(%rsp), %r14 /* Move midpoint into temp variable */
+	shl $1, %r14 /* Multiple by 2 to get the new length */
+	movl %r14d, 12(%rsp) /* Move into %r14 into 12(%rsp) */
+	movq $0, %r14
+	movq $0, %rbx /* This will be our counter as i */
+	movq $0, %rbp /* This will be our counter as j */
+	
+.LoutterLoopKaleidoscope:
+	
+    cmpl 8(%rsp), %ebx /* Check if loop variable is less than midpoint */
+    jge .LendOutterLoopKaleidoscope /* Jump to terminate both loops if i is greater than midpoint*/
+
+    movq %rbx, %rbp /* Sets j to equal i*/
+
+.LinnerLoopASlice:
+	movq %rbx, %r15 /* Set %r15 to i */
+	imull (%rsp), %r15d/* Set %r15 to i * length */
+	addq %rbp, %r15 /* Set %r15 to i * length + j */
+	movl (%r12, %r15, 4), %r14d /* Get the value from the input pixel */
+
+	movq %rbx, %r15 /* Set %r15 to i */
+	imull 12(%rsp), %r15d /* Set %r15 to i * (2 * midpoint) */
+	addq %rbp, %r15 /* Set %r15 to i * (2 * midpoint) + j */
+	movl %r14d, (%r13, %r15, 4) /* Set the output value */
+
+	incq %rbp /* Increment inner loop variable (j) */ 
+    cmpl 8(%rsp), %ebp /* Check if loop variable is less than midpoint */
+    jge .LendInnerLoopASlice /* End current inner loop iteration */
+    jmp .LinnerLoopASlice /* Jump to go to next iteration of inner loop */
+.LendInnerLoopASlice:
+
+	movq $0, %rbp /* Sets j to equal to 0*/
+
+.LinnerLoopDiagonal:
+	movq %rbp, %r15 /* Set %r15 to j */
+	imull 12(%rsp), %r15d /* Set %r15 to j * (2 * midpoint) */
+	addq %rbx, %r15 /* Set %r15 to j * (2 * midpoint) + i */
+	movl (%r13, %r15, 4), %r14d /* Get the value from the output pixel */
+
+	movq %rbx, %r15 /* Set %r15 to i */
+	imull 12(%rsp), %r15d /* Set %r15 to i * (2 * midpoint) */
+	addq %rbp, %r15 /* Set %r15 to i * (2 * midpoint) + j */
+	movl %r14d, (%r13, %r15, 4) /* Set the output value */
+
+	incq %rbp /* Increment inner loop variable (j) */ 
+    cmpl %ebx, %ebp /* Check if j is less than i */
+    jge .LendInnerLoopDiagonal /* End current inner loop iteration */
+    jmp .LinnerLoopDiagonal /* Jump to go to next iteration of inner loop */
+.LendInnerLoopDiagonal:
+
+	movq $0, %rbp /* Sets j to equal to 0*/
+
+.LinnerLoopAcrossY:
+	movq %rbx, %r15 /* Set %r15 to i */
+	imull 12(%rsp), %r15d /* Set %r15 to i * (2 * midpoint) */
+	addq %rbp, %r15 /* Set %r15 to i * (2 * midpoint) + j */
+	movl (%r13, %r15, 4), %r14d /* Get the value from the output pixel */
+
+	movq %rbx, %r15 /* Set %r15 to i */
+	imull 12(%rsp), %r15d /* Set %r15 to i * (2 * midpoint) */
+	addl 12(%rsp), %r15d /* Set %r15 to i * (2 * midpoint) + (2 * midpoint) */
+	subq %rbp, %r15 /* Set %r15 to i * (2 * midpoint) + (2 * midpoint) - j */
+	subq $1, %r15 /* Set %r15 to i * (2 * midpoint) + (2 * midpoint) - j - 1 */
+	movl %r14d, (%r13, %r15, 4) /* Set the output value */
+
+	incq %rbp /* Increment inner loop variable (j) */ 
+    cmpl 16(%rsp), %ebp /* Check if loop variable is less than true midpoint */
+    jge .LendInnerLoopAcrossY /* End current inner loop iteration */
+    jmp .LinnerLoopAcrossY /* Jump to go to next iteration of inner loop */
+.LendInnerLoopAcrossY:
+
+	movq $0, %rbp /* Sets j to equal to 0*/
+
+.LinnerLoopAcrossX:
+	movq %rbx, %r15 /* Set %r15 to i */
+	imull 12(%rsp), %r15d /* Set %r15 to i * (2 * midpoint) */
+	addq %rbp, %r15 /* Set %r15 to i * (2 * midpoint) + j */
+	movl (%r13, %r15, 4), %r14d /* Get the value from the output pixel */
+
+	movl 12(%rsp), %r15d /* Set %r15 to (2 * midpoint) */
+	subq $1, %r15 /* Set %r15 to (2 * midpoint) - 1 */
+	subq %rbx, %r15 /* Set %rbx to (2 * midpoint) - i - 1 */
+	imull 12(%rsp), %r15d /* Set %r15 to ((2 * midpoint) - i - 1) * (2 * midpoint) */
+	addq %rbp, %r15 /* Set %r15 to ((2 * midpoint) - i - 1) * (2 * midpoint) + j */
+	movl %r14d, (%r13, %r15, 4) /* Set the output value */
+
+	incq %rbp /* Increment inner loop variable (j) */ 
+    cmpl 4(%rsp), %ebp /* Check if loop variable is less than the width */
+    jge .LendInnerLoopAcrossX /* End current inner loop iteration */
+    jmp .LinnerLoopAcrossX /* Jump to go to next iteration of inner loop */
+.LendInnerLoopAcrossX:
+
+    incq %rbx /* Increment outter loop variable */ 
+    jmp .LoutterLoopKaleidoscope /* Jump to go to next iteration of outter loop */
+
+.LendOutterLoopKaleidoscope:
+
+	movq $1, %rax /* Sets return value to 1 as it succeed*/
+	
+.End:
+	addq $32, %rsp /* Make enough room in the stack for another temp array */
+    pop %rbp /* Restore rbp */
 	ret
 
 	/* This avoids linker warning about executable stack */
