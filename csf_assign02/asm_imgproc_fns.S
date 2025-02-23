@@ -329,6 +329,8 @@ imgproc_fade:
 	mov %r12, %rdi /* Restore the memory of %rdi */
 
 	/* Calculate row coords */
+	movq $0, %rdx
+	movq $0, %rax
 	movq %r8, %r11 /* Index of pixel row (x) */
 	imulq $2000, %r11 /* 2000 * x */
 	movq %r11, %rax /* Move into rax, which is numerator */
@@ -355,35 +357,43 @@ imgproc_fade:
 	subq %rax, %r10 /* tc */
 
 	imulq %r10, %r13 /* r13 = tr * tc */
-
-	movq $1000000000000, %r10
+	movq $0, %r10
 
 	/* Faded red */
+	movq $0, %rax
 	movq %r13, %r11 /* r11 = r12 */
-	imull (%rsp), %r11d /* tr * tc * RGBAValue[0] */
+	movl (%rsp), %r10d
+	imulq %r10, %r11 /* tr * tc * RGBAValue[0] */
 	movq %r11, %rax /* Move into rax, which is numerator */
 	movq $0, %rdx
+	movq $1000000000000, %r10
 	idivq %r10 /* tr * tc * RGBAValue[0] / 1000000000000 */
 	movl %eax, 32(%rsp) /* Set the first parameter for getIntRepresentationOfRGB */
 
 	/* Faded green */
+	movq $0, %rax
 	movq %r13, %r11 /* r11 = r12 */
-	imull 4(%rsp), %r11d /* tr * tc * RGBAValue[1] */
+	movl 4(%rsp), %r10d
+	imulq %r10, %r11 /* tr * tc * RGBAValue[0] */
 	movq %r11, %rax /* Move into rax, which is numerator */
 	movq $0, %rdx
+	movq $1000000000000, %r10
 	idivq %r10 /* tr * tc * RGBAValue[1] / 1000000000000 */
 	movl %eax, 36(%rsp) /* Set the seond parameter for getIntRepresentationOfRGB */
 
 	/* Faded blue */
+	movq $0, %rax
 	movq %r13, %r11 /* r11 = r12 */
-	imull 8(%rsp), %r11d /* tr * tc * RGBAValue[2] */
+	movl 8(%rsp), %r10d
+	imulq %r10, %r11 /* tr * tc * RGBAValue[0] */
 	movq %r11, %rax /* Move into rax, which is numerator */
 	movq $0, %rdx
+	movq $1000000000000, %r10
 	idivq %r10 /* tr * tc * RGBAValue[2] / 1000000000000 */
 	movl %eax, 40(%rsp) /* Set the third parameter for getIntRepresentationOfRGB */
 
 	/* Alpha */
-	movq 12(%rsp), %r11 /* Temp var */
+	movl 12(%rsp), %r11d /* Temp var */
     movl %r11d, 44(%rsp) /* Set the fourth parameter for getIntRepresentationOfRGB */
 
 	lea 32(%rsp), %rdi /* Moves the array into the parameter */
