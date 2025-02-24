@@ -292,6 +292,29 @@ imgproc_grayscale:
  * Parameters:
  *   %rdi - pointer to the input Image
  *   %rsi - pointer to the output Image
+ *
+ * Register use:
+ *   %r8  - outer loop index (row index i)
+ *   %r9  - inner loop index (column index j)
+ *   %r10 - temporary pixel index storage
+ *   %r11 - temporary register for calculations
+ *   %r12 - backup of %rdi (input image struct pointer)
+ *   %r13 - temporary storage for height/width calculations
+ *   %r14 - pointer to input image data
+ *   %r15 - pointer to output image data
+ *   %rbx - pointer to current pixel data
+ *
+ * Stack memory:
+ *   -(%rsp)   - original red component
+ *   -4(%rsp)  - original green component
+ *   -8(%rsp)  - original blue component
+ *   -12(%rsp) - alpha component
+ *   -16(%rsp) - image height
+ *   -24(%rsp) - image width
+ *   -32(%rsp) - faded red component
+ *   -36(%rsp) - faded green component
+ *   -40(%rsp) - faded blue component
+ *   -44(%rsp) - alpha component
  */
 	.globl imgproc_fade
 imgproc_fade:
@@ -313,10 +336,6 @@ imgproc_fade:
     movq $0, %r9 /* Inner loop variable */
 
 .LinnerForLoop:
-	movq $0, %rbx
-	movq $0, %rdx
-	movq $0, %rax
-
 	movq %r8, %r10 /* store i (outter loop variable) into temp variable */
     imull 24(%rsp), %r10d /* Multiply i by width (%r13d) */
     addq %r9, %r10 /* i*width + j (inner loop variable) */
@@ -329,29 +348,29 @@ imgproc_fade:
 	mov %r12, %rdi /* Restore the memory of %rdi */
 
 	/* Calculate row coords */
-	movq $0, %rdx
-	movq $0, %rax
+	movq $0, %rdx /* Cleanup for dividing */
+	movq $0, %rax /* Cleanup for dividing */
 	movq %r8, %r11 /* Index of pixel row (x) */
 	imulq $2000, %r11 /* 2000 * x */
 	movq %r11, %rax /* Move into rax, which is numerator */
 	movq $0, %r13
-	movl 16(%rsp), %r13d
+	movl 16(%rsp), %r13d /* Set height to r13 */
 	idiv %r13 /* rax / height, rax contains quotient */
-	subq $1000, %rax /* floorRow = ((int)(2000 * ((float)i/height))) - 1000 */
+	subq $1000, %rax /* floorRow */
 	imulq %rax, %rax /* floorRow * floorRow */
 	movq $1000000, %r13
 	subq %rax, %r13 /* tr */
 
 	/* Calculate col coords */
-	movq $0, %rdx
-	movq $0, %rax
+	movq $0, %rdx /* Cleanup for dividing */
+	movq $0, %rax /* Cleanup for dividing */
 	movq %r9, %r11 /* Index of pixel col (x) */
 	imulq $2000, %r11 /* 20000 * x */
 	movq %r11, %rax /* Move into rax, which is numerator */
 	movq $0, %r10
-	movl 24(%rsp), %r10d
+	movl 24(%rsp), %r10d /* Set width to r10 */
 	idiv %r10 /* rax / width, rax contains quotient */
-	subq $1000, %rax /* floorCol = ((int)(2000 * ((float)j/width))) - 1000 */
+	subq $1000, %rax /* floorCol */
 	imulq %rax, %rax /* floorCol * floorCol */
 	movq $1000000, %r10
 	subq %rax, %r10 /* tc */
@@ -360,34 +379,34 @@ imgproc_fade:
 	movq $0, %r10
 
 	/* Faded red */
-	movq $0, %rax
-	movq %r13, %r11 /* r11 = r12 */
-	movl (%rsp), %r10d
+	movq $0, %rax /* Cleanup for dividing */
+	movq %r13, %r11 /* Store tr * tc */
+	movl (%rsp), %r10d /* Temp var */
 	imulq %r10, %r11 /* tr * tc * RGBAValue[0] */
 	movq %r11, %rax /* Move into rax, which is numerator */
-	movq $0, %rdx
+	movq $0, %rdx /* Cleanup for dividing */
 	movq $1000000000000, %r10
 	idivq %r10 /* tr * tc * RGBAValue[0] / 1000000000000 */
 	movl %eax, 32(%rsp) /* Set the first parameter for getIntRepresentationOfRGB */
 
 	/* Faded green */
-	movq $0, %rax
-	movq %r13, %r11 /* r11 = r12 */
-	movl 4(%rsp), %r10d
+	movq $0, %rax /* Cleanup for dividing */
+	movq %r13, %r11 /* Store tr * tc */
+	movl 4(%rsp), %r10d /* Temp var */
 	imulq %r10, %r11 /* tr * tc * RGBAValue[0] */
 	movq %r11, %rax /* Move into rax, which is numerator */
-	movq $0, %rdx
+	movq $0, %rdx /* Cleanup for dividing */
 	movq $1000000000000, %r10
 	idivq %r10 /* tr * tc * RGBAValue[1] / 1000000000000 */
 	movl %eax, 36(%rsp) /* Set the seond parameter for getIntRepresentationOfRGB */
 
 	/* Faded blue */
-	movq $0, %rax
+	movq $0, %rax /* Cleanup for dividing */
 	movq %r13, %r11 /* r11 = r12 */
-	movl 8(%rsp), %r10d
+	movl 8(%rsp), %r10d /* Temp var */
 	imulq %r10, %r11 /* tr * tc * RGBAValue[0] */
 	movq %r11, %rax /* Move into rax, which is numerator */
-	movq $0, %rdx
+	movq $0, %rdx /* Cleanup for dividing */
 	movq $1000000000000, %r10
 	idivq %r10 /* tr * tc * RGBAValue[2] / 1000000000000 */
 	movl %eax, 40(%rsp) /* Set the third parameter for getIntRepresentationOfRGB */
@@ -406,7 +425,6 @@ imgproc_fade:
 	incq %r9 /* Increment inner loop variable */ 
     cmpl 24(%rsp), %r9d /* Check if loop variable is less than width */
     jge .LendInnerForLoop /* End current inner loop iteration */
-    
     jmp .LinnerForLoop /* Jump to go to next iteration of inner loop */
 
 .LendInnerForLoop:
@@ -454,6 +472,25 @@ imgproc_fade:
  *   output_img - pointer to the output Image (in which the transformed
  *                pixels should be stored)
  *
+ * Register use:
+ *   %r8  - temporary storage for calculations
+ *   %r9  - temporary storage for calculations
+ *   %r10 - temporary pixel index storage
+ *   %r11 - temporary register for calculations
+ *   %r12 - pointer to input image data
+ *   %r13 - pointer to output image data
+ *   %r14 - temporary storage for height/width calculations
+ *   %r15 - temporary register for indexing calculations
+ *   %rbx - outer loop counter (row index i)
+ *   %rbp - inner loop counter (column index j)
+ *
+ * Stack memory:
+ *   -4(%rsp)   - image height
+ *   -8(%rsp)   - image width
+ *   -12(%rsp)  - computed midpoint (may be adjusted if odd)
+ *   -16(%rsp)  - true midpoint (before adjustment)
+ *   -20(%rsp)  - 2 * midpoint (used for mirroring calculations)
+ *
  * Returns:
  *   1 if successful, 0 if the transformation fails because the
  *   width and height of input_img are not the same.
@@ -498,7 +535,6 @@ imgproc_kaleidoscope:
 	movq $0, %rbp /* This will be our counter as j */
 	
 .LoutterLoopKaleidoscope:
-	
     cmpl 8(%rsp), %ebx /* Check if loop variable is less than midpoint */
     jge .LendOutterLoopKaleidoscope /* Jump to terminate both loops if i is greater than midpoint*/
 
@@ -519,8 +555,8 @@ imgproc_kaleidoscope:
     cmpl 8(%rsp), %ebp /* Check if loop variable is less than midpoint */
     jge .LendInnerLoopASlice /* End current inner loop iteration */
     jmp .LinnerLoopASlice /* Jump to go to next iteration of inner loop */
-.LendInnerLoopASlice:
 
+.LendInnerLoopASlice:
 	movq $0, %rbp /* Sets j to equal to 0*/
 
 .LinnerLoopDiagonal:
@@ -538,9 +574,9 @@ imgproc_kaleidoscope:
     cmpl %ebx, %ebp /* Check if j is less than i */
     jge .LendInnerLoopDiagonal /* End current inner loop iteration */
     jmp .LinnerLoopDiagonal /* Jump to go to next iteration of inner loop */
-.LendInnerLoopDiagonal:
 
-	movq $0, %rbp /* Sets j to equal to 0*/
+.LendInnerLoopDiagonal:
+	movq $0, %rbp /* Sets j to equal to 0 */
 
 .LinnerLoopAcrossY:
 	movq $0, %r15
@@ -567,9 +603,9 @@ imgproc_kaleidoscope:
     cmpl 12(%rsp), %ebp /* Check if loop variable is less than fake midpoint */
     jge .LendInnerLoopAcrossY /* End current inner loop iteration */
     jmp .LinnerLoopAcrossY /* Jump to go to next iteration of inner loop */
-.LendInnerLoopAcrossY:
 
-	movq $0, %rbp /* Sets j to equal to 0*/
+.LendInnerLoopAcrossY:
+	movq $0, %rbp /* Sets j to equal to 0 */
 
 .LinnerLoopAcrossX:
 	movq $0, %r15
@@ -586,7 +622,7 @@ imgproc_kaleidoscope:
 
 	movl 12(%rsp), %r15d /* Set %r15 to (2 * midpoint) */
 	subq $1, %r15 /* Set %r15 to (2 * midpoint) - 1 */
-	subq %rbx, %r15 /* Set %rbx to (2 * midpoint) - i - 1 */
+	subq %rbx, %r15 /* Set %r15 to (2 * midpoint) - i - 1 */
 	imull (%rsp), %r15d /* Set %r15 to ((2 * midpoint) - i - 1) * (length) */
 	addq %rbp, %r15 /* Set %r15 to ((2 * midpoint) - i - 1) * (length) + j */
 	movl %r14d, (%r13, %r15, 4) /* Set the output value */
@@ -595,17 +631,16 @@ imgproc_kaleidoscope:
     cmpl 12(%rsp), %ebp /* Check if loop variable is less than the (2 * midpoint) */
     jge .LendInnerLoopAcrossX /* End current inner loop iteration */
     jmp .LinnerLoopAcrossX /* Jump to go to next iteration of inner loop */
-.LendInnerLoopAcrossX:
 
+.LendInnerLoopAcrossX:
     incq %rbx /* Increment outter loop variable */ 
     jmp .LoutterLoopKaleidoscope /* Jump to go to next iteration of outter loop */
 
 .LendOutterLoopKaleidoscope:
-
 	movq $1, %rax /* Sets return value to 1 as it succeed*/
 	
 .End:
-	addq $32, %rsp /* Make enough room in the stack for another temp array */
+	addq $32, %rsp /* Restore rsp */
     pop %rbp /* Restore rbp */
 	ret
 
