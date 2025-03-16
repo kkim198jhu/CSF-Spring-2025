@@ -4,7 +4,6 @@
 #include <cstring>
 #include <string>
 
-
 struct Block {
   uint32_t tag;
   bool valid, dirty;
