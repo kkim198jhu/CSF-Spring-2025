@@ -3,12 +3,13 @@
 #include <vector>
 #include <cstring>
 #include <string>
+#include <fstream>
+#include <sstream>
 
 struct Block {
   uint32_t tag;
   bool valid, dirty;
-  uint32_t load_ts;
-  uint32_t access_ts;
+  uint32_t load_ts, access_ts;
 };
 
 struct Set {
@@ -149,4 +150,37 @@ Cache setUpStringCache(char **argv, Cache ourCache){
   }
 
   return ourCache;
+}
+
+void write_back_no_write_allocate(int set, int blocks, int bytes, bool eviction, std::string tracefile) {
+  std::ifstream file(tracefile);
+    std::string line;
+
+    if (file.is_open()) {
+        while (std::getline(file, line)) { // Go through each line of the file
+            std::istringstream iss(line); 
+            std::string s;
+
+            std::getline(iss, s, ' '); // Get first element of line (l or s), split by a space 
+            if (s.c_str()[0] == 'l') { // Load
+              std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
+
+              std::string tag;
+              tag = s.substr(2, 3); // Extract tag
+              std::string index;
+              index = s.substr(5, 3); // Extract index
+
+
+            } else if (s.c_str()[0] == 's') { // Store
+              std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
+
+            } else {
+              std::cerr << "First element of file is not l or s" << std::endl;
+            }
+
+        }
+        file.close();
+    } else {
+        std::cerr << "Unable to open file" << std::endl;
+    }
 }
