@@ -79,7 +79,7 @@ bool isValidStringArgs(char **argv) {
   }
 
   //Checks the special conditions
-  if (strcmp(argv[4], "no-write-allocate") != 0 && strcmp(argv[5], "wrtie-back") != 0) {
+  if (strcmp(argv[4], "no-write-allocate") == 0 && strcmp(argv[5], "write-back") == 0) {
     return false;
   }
 
@@ -117,11 +117,8 @@ Cache setUpCache(char **argv){
   for (int i = 0; i < trueNumberOfSets; i++) {
     Set tempSet;
     tempSet.NumOfBlocks = trueNumberOfBlocks;
-    ourSets[i] = tempSet;
+    ourCache.sets.push_back(tempSet);
   }
-
-  //Set the sets to the correct blocks
-  ourCache.sets = ourSets;
 
   return setUpStringCache(argv, ourCache);
 } 
