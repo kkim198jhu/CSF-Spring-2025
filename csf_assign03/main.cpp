@@ -18,11 +18,12 @@ struct Cache {
 
 int main( int argc, char **argv ) {
   // Return 1 if the command line args aren't correct
-  if (argc != 6){
+  if (argc != 7){
     return 1;
   }
 
-  
+  int sets = 0;
+
   
 
   return 0;
