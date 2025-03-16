@@ -5,6 +5,7 @@
 #include <string>
 #include <fstream>
 #include <sstream>
+#include <cmath>
 
 struct Block {
   uint32_t tag;
@@ -149,35 +150,40 @@ Cache setUpStringCache(char **argv, Cache ourCache){
   return ourCache;
 }
 
-void write_back_no_write_allocate(int set, int blocks, int bytes, bool eviction, std::string tracefile) {
+void write_back_no_write_allocate(int numSets, int numBlocks, int numBytes, bool lru, std::string tracefile) {
   std::ifstream file(tracefile);
-    std::string line;
+  std::string line;
 
-    if (file.is_open()) {
-        while (std::getline(file, line)) { // Go through each line of the file
-            std::istringstream iss(line); 
-            std::string s;
+  if (file.is_open()) {
+      while (std::getline(file, line)) { // Go through each line of the file
+          std::istringstream iss(line); 
+          std::string s;
 
-            std::getline(iss, s, ' '); // Get first element of line (l or s), split by a space 
-            if (s.c_str()[0] == 'l') { // Load
-              std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
+          std::getline(iss, s, ' '); // Get first element of line (l or s), split by a space 
+          if (s.c_str()[0] == 'l') { // Load
+            std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
 
-              std::string tag;
-              tag = s.substr(2, 3); // Extract tag
-              std::string index;
-              index = s.substr(5, 3); // Extract index
+            int num_index = std::log2(numSets); // Number of bits for index
+            int num_offset = std::log2(numBytes) * 3; // Number of bits for offset, times 3 for changing from bytes to bits
+            int factor = std::log2(numBlocks); // Associativity factor
+            int num_tag = 32 - num_index - num_offset - factor; // Number of bits for tag
+            std::string memory = std::to_string(std::stoi(s.c_str(), 0, 16)); // Get binary representation of hex
 
+            std::string tag;
+            tag = memory.substr(2, num_tag); // Extract tag
+            std::string index;
+            index = memory.substr(2+num_tag, num_index); // Extract index
 
-            } else if (s.c_str()[0] == 's') { // Store
-              std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
+          } else if (s.c_str()[0] == 's') { // Store
+            std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
 
-            } else {
-              std::cerr << "First element of file is not l or s" << std::endl;
-            }
+          } else {
+            std::cerr << "First element of file is not l or s" << std::endl;
+          }
 
-        }
-        file.close();
-    } else {
-        std::cerr << "Unable to open file" << std::endl;
-    }
+      }
+      file.close();
+  } else {
+      std::cerr << "Unable to open file" << std::endl;
+  }
 }
