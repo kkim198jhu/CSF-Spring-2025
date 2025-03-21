@@ -41,11 +41,11 @@ bool isValidArgs(int argc, char **argv);
 bool postivePowerOfTwo(std::string n);
 bool isValidStringArgs(char **argv);
 
-bool shouldEvict(Set s, Block b);
+bool shouldEvict(Cache c, Set s);
 void fifoEvict (Set s);
 void updateFIFO (Cache c, Set s, Block b);
 void lruEvict (Set s);
-void writeLRU (Set s, Block b);
+void writeLRU (Cache c, Set s, Block b);
 
 
 int main( int argc, char **argv ) {
@@ -122,19 +122,12 @@ bool postivePowerOfTwo(std::string n) {
 
 Cache setUpCache(char **argv){
   int trueNumberOfSets = std::atoi(argv[1]);
-  int trueNumberOfBlocks = std::atoi(argv[2]);
 
   //Intializes the caches
   Cache ourCache;
   std::vector<Set> ourSets;
   ourCache.MaxNumOfSets = trueNumberOfSets;
-  
-  //Sets up the array list of blocks in sets
-  for (int i = 0; i < trueNumberOfSets; i++) {
-    Set tempSet;
-    tempSet.MaxNumBlocks = trueNumberOfBlocks;
-    ourCache.sets.push_back(tempSet);
-  }
+  ourCache.MaxNumBlocks = std::atoi(argv[2]);
 
   return setUpStringCache(argv, ourCache);
 } 
@@ -232,9 +225,9 @@ void write_back_no_write_allocate(int numSets, int numBlocks, int numBytes, bool
   }
 }
 
-void updateFIFO (Set s, Block b) {
+void updateFIFO (Cache c, Set s, Block b) {
   // If the FIFO isn't full then add to it
-  if (!shouldEvict(s, b)){
+  if (!shouldEvict(c, s)){
     s.fifoQueue.push(b);
     s.currentNumBlocks++;
 
@@ -259,9 +252,9 @@ void readLRU (Set s, Block b) {
   s.lruLinkedList.push_front(b);
 }
 
-void writeLRU (Set s, Block b) {
+void writeLRU (Cache c, Set s, Block b) {
   // If the LRU isn't full then add to it
-  if (!shouldEvict(s, b)){
+  if (!shouldEvict(c, s)){
     s.lruLinkedList.push_front(b);
     s.currentNumBlocks++;
 
@@ -280,9 +273,9 @@ void lruEvict (Set s) {
   s.blocks.erase(std::find(s.blocks.begin(), s.blocks.end(), removedBlock));
 }
 
-bool shouldEvict(Set s, Block b){
+bool shouldEvict(Cache c, Set s){
   //Checks if adding one will cause eviction
-  if (s.MaxNumBlocks < s.currentNumBlocks + 1) {
+  if (c.MaxNumBlocks < s.currentNumBlocks + 1) {
     return true;
   } else {
     return false;
