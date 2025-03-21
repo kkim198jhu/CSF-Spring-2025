@@ -6,6 +6,7 @@
 #include <fstream>
 #include <sstream>
 #include <cmath>
+#include <map>
 
 struct Block {
   uint32_t tag;
@@ -151,8 +152,23 @@ Cache setUpStringCache(char **argv, Cache ourCache){
 }
 
 void write_back_no_write_allocate(int numSets, int numBlocks, int numBytes, bool lru, std::string tracefile) {
+  std::map<uint32_t, Block *> index;
+
   std::ifstream file(tracefile);
   std::string line;
+
+  int num_index = std::log2(numSets); // Number of bits for index
+  int num_offset = std::log2(numBytes) * 3; // Number of bits for offset, times 3 for changing from bytes to bits
+  int factor = std::log2(numBlocks); // Associativity factor
+  int num_tag = 32 - num_index - num_offset - factor; // Number of bits for tag
+
+  int total_loads = 0;
+  int total_stores = 0;
+  int load_hits = 0;
+  int load_misses = 0;
+  int store_hits = 0;
+  int store_misses = 0;
+  int total_cycles = 0;
 
   if (file.is_open()) {
       while (std::getline(file, line)) { // Go through each line of the file
@@ -161,18 +177,25 @@ void write_back_no_write_allocate(int numSets, int numBlocks, int numBytes, bool
 
           std::getline(iss, s, ' '); // Get first element of line (l or s), split by a space 
           if (s.c_str()[0] == 'l') { // Load
+            total_loads++;
+
             std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
+            uint32_t memory = std::stoi(s.c_str(), 0, 16); // Get binary representation of hex
 
-            int num_index = std::log2(numSets); // Number of bits for index
-            int num_offset = std::log2(numBytes) * 3; // Number of bits for offset, times 3 for changing from bytes to bits
-            int factor = std::log2(numBlocks); // Associativity factor
-            int num_tag = 32 - num_index - num_offset - factor; // Number of bits for tag
-            std::string memory = std::to_string(std::stoi(s.c_str(), 0, 16)); // Get binary representation of hex
+            if (index.find(memory) != index.end()) { // Cache hit
+              load_hits++;
+            } else { // Cache miss
+              uint32_t memory_tag = memory << 2;
+              memory_tag = memory_tag >> (32 - num_tag);
 
-            std::string tag;
-            tag = memory.substr(2, num_tag); // Extract tag
-            std::string index;
-            index = memory.substr(2+num_tag, num_index); // Extract index
+              uint32_t memory_index = memory << (2+num_tag);
+              memory_index = memory_index >> (32 - num_index);
+
+              Block new_block = {memory_tag, true, false};
+              Block* block_ptr = &new_block;
+              //blocks.push_back(new_block);
+              index[memory] = block_ptr;
+            }
 
           } else if (s.c_str()[0] == 's') { // Store
             std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
