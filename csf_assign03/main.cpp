@@ -183,33 +183,47 @@ Cache setUpStringCache(char **argv, Cache ourCache){
 }
 
 void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index) {
-  cache.output[0]++; // Total loads
+    cache.output[0]++; // Total loads
 
-  std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
-  uint32_t memory = std::stoi(s.c_str(), 0, 16); // Get binary representation of hex
+    if (!(std::getline(iss, s, ' '))) { // Ensure we read a value
+        std::cerr << "Error: Unexpected format in trace file (load)" << std::endl;
+        return;
+    }
 
-  if (cache.memory_block.find(memory) != cache.memory_block.end()) { // Cache hit
-    cache.output[2]++; // Load hits
-  } else { // Cache miss
-    updateCache(cache, memory, num_tag, num_index, true);
-  }
+    try {
+        uint32_t memory = std::stoul(s, nullptr, 16); // Use std::stoul to handle large values
+        if (cache.memory_block.find(memory) != cache.memory_block.end()) {
+            cache.output[2]++; // Load hits
+        } else {
+            updateCache(cache, memory, num_tag, num_index, true);
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "Error: Invalid memory address in trace file: " << s << std::endl;
+    }
 }
 
 void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index) {
-  cache.output[1]++; // Total stores
+    cache.output[1]++; // Total stores
 
-  std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
-  uint32_t memory = std::stoi(s.c_str(), 0, 16); // Get binary representation of hex
-
-  if (cache.memory_block.find(memory) != cache.memory_block.end()) { // Cache hit
-    cache.output[4]++; // Store hits
-  } else { // Cache miss
-    if (cache.writeA) {
-      updateCache(cache, memory, num_tag, num_index, false);
-    } else {
-      cache.output[5]++; // Store misses
+    if (!(std::getline(iss, s, ' '))) { // Ensure we read a value
+        std::cerr << "Error: Unexpected format in trace file (store)" << std::endl;
+        return;
     }
-  }
+
+    try {
+        uint32_t memory = std::stoul(s, nullptr, 16);
+        if (cache.memory_block.find(memory) != cache.memory_block.end()) {
+            cache.output[4]++; // Store hits
+        } else {
+            if (cache.writeA) {
+                updateCache(cache, memory, num_tag, num_index, false);
+            } else {
+                cache.output[5]++; // Store misses
+            }
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "Error: Invalid memory address in trace file: " << s << std::endl;
+    }
 }
 
 void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load) {
@@ -236,8 +250,7 @@ void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool
   } else {
     updateFIFO(cache, *existed_set, *block_ptr);
   }
-  // CHANGE MAP by iterating through keys to mathc with the blocks and then use .erase() function with map to remove it completely.
-  cache.memory_block[memory] = block_ptr;
+  cache.memory_block[memory] = block_ptr; // Add new block to map
   existed_set->blocks.push_back(*block_ptr);
   existed_set->currentNumBlocks++;
 }
@@ -287,6 +300,8 @@ void fifoEvict (Set s) {
 
   //Removes this same block
   s.blocks.erase(std::find(s.blocks.begin(), s.blocks.end(), removedBlock));
+
+  // CHANGE MAP by iterating through keys to mathc with the blocks and then use .erase() function with map to remove it completely.
 }
 
 void readLRU (Cache c, Set s, Block b) {
@@ -321,6 +336,8 @@ void lruEvict (Set s) {
 
   //Removes this same block
   s.blocks.erase(std::find(s.blocks.begin(), s.blocks.end(), removedBlock));
+  // CHANGE MAP by iterating through keys to mathc with the blocks and then use .erase() function with map to remove it completely.
+
 }
 
 bool shouldEvict(Cache c, Set s){
