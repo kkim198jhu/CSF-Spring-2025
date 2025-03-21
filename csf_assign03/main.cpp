@@ -227,7 +227,7 @@ void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool
   existed_set->currentNumBlocks++;
 }
 
-void write_back_no_write_allocate(std::string tracefile, Cache& cache) {
+void read_file(std::string tracefile, Cache& cache) {
   std::ifstream file(tracefile);
   std::string line;
 
