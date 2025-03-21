@@ -7,6 +7,9 @@
 #include <sstream>
 #include <cmath>
 #include <map>
+#include <queue>
+#include <list>
+#include <algorithm>
 
 struct Block {
   uint32_t tag;
@@ -15,16 +18,21 @@ struct Block {
 };
 
 struct Set {
-  int NumOfBlocks = 0;
+  int MaxNumBlocks = 0;
+  int currentNumBlocks = 0;
   std::vector<Block> blocks;
+  std::queue<Block> fifoQueue;
+  std::list<Block> lruLinkedList;
  };
 
 struct Cache {
-  int NumOfSets = 0;
+  int MaxNumOfSets = 0;
+  int currentNumSets = 0;
   bool writeA;
   bool writeT;
   bool lru;
   std::vector<Set> sets;
+  std::map<uint32_t, Block *> index;
 };
 
 Cache setUpCache(char **argv);
@@ -33,6 +41,13 @@ Cache setUpStringCache(char **argv, Cache ourCache);
 bool isValidArgs(int argc, char **argv);
 bool postivePowerOfTwo(std::string n);
 bool isValidStringArgs(char **argv);
+
+bool shouldEvict(Set s, Block b);
+void fifoEvict (Set s);
+void updateFIFO (Cache c, Set s, Block b);
+void lruEvict (Set s);
+void writeLRU (Set s, Block b);
+
 
 int main( int argc, char **argv ) {
   // Return 1 if the command line args aren't correct
@@ -113,12 +128,12 @@ Cache setUpCache(char **argv){
   //Intializes the caches
   Cache ourCache;
   std::vector<Set> ourSets;
-  ourCache.NumOfSets = trueNumberOfSets;
+  ourCache.MaxNumOfSets = trueNumberOfSets;
   
   //Sets up the array list of blocks in sets
   for (int i = 0; i < trueNumberOfSets; i++) {
     Set tempSet;
-    tempSet.NumOfBlocks = trueNumberOfBlocks;
+    tempSet.MaxNumBlocks = trueNumberOfBlocks;
     ourCache.sets.push_back(tempSet);
   }
 
@@ -152,7 +167,7 @@ Cache setUpStringCache(char **argv, Cache ourCache){
 }
 
 void write_back_no_write_allocate(int numSets, int numBlocks, int numBytes, bool lru, std::string tracefile) {
-  std::map<uint32_t, Block *> index;
+  
 
   std::ifstream file(tracefile);
   std::string line;
@@ -208,5 +223,62 @@ void write_back_no_write_allocate(int numSets, int numBlocks, int numBytes, bool
       file.close();
   } else {
       std::cerr << "Unable to open file" << std::endl;
+  }
+}
+
+void updateFIFO (Set s, Block b) {
+  // If the FIFO isn't full then add to it
+  if (!shouldEvict(s, b)){
+    s.fifoQueue.push(b);
+    s.currentNumBlocks++;
+
+  // Cause it to evict if otherwise
+  } else {
+    fifoEvict(s);
+  }
+}
+
+void fifoEvict (Set s) {
+  //Finds the block to remove
+  Block removedBlock = s.fifoQueue.front();
+  s.fifoQueue.pop();
+
+  //Removes this same block
+  s.blocks.erase(std::find(s.blocks.begin(), s.blocks.end(), removedBlock));
+}
+
+void readLRU (Set s, Block b) {
+  // Moves it to the front of the list
+  s.lruLinkedList.remove(b);
+  s.lruLinkedList.push_front(b);
+}
+
+void writeLRU (Set s, Block b) {
+  // If the LRU isn't full then add to it
+  if (!shouldEvict(s, b)){
+    s.lruLinkedList.push_front(b);
+    s.currentNumBlocks++;
+
+  // Cause it to evict if otherwise
+  } else {
+    lruEvict(s);
+  }
+}
+
+void lruEvict (Set s) {
+  //Finds the block to remove
+  Block removedBlock = s.lruLinkedList.front();
+  s.lruLinkedList.pop_front();
+
+  //Removes this same block
+  s.blocks.erase(std::find(s.blocks.begin(), s.blocks.end(), removedBlock));
+}
+
+bool shouldEvict(Set s, Block b){
+  //Checks if adding one will cause eviction
+  if (s.MaxNumBlocks < s.currentNumBlocks + 1) {
+    return true;
+  } else {
+    return false;
   }
 }
