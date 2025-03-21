@@ -14,6 +14,9 @@
 struct Block {
   uint32_t tag;
   bool valid, dirty;
+  bool operator==(const Block& other) const {
+    return (tag == other.tag);
+  }
 };
 
 struct Set {
