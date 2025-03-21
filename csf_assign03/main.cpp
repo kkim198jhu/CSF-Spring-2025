@@ -29,8 +29,9 @@ struct Set {
 struct Cache {
   int MaxNumOfSets = 0;
   int MaxNumBlocks = 0;
+  int MaxNumBytes = 0;
   int currentNumSets = 0;
-  int output[6];
+  int output[7];
   bool writeA;
   bool writeT;
   bool lru;
@@ -50,7 +51,11 @@ void fifoEvict (Set s);
 void updateFIFO (Cache c, Set s, Block b);
 void lruEvict (Set s);
 void writeLRU (Cache c, Set s, Block b);
+void readLRU (Cache c, Set s, Block b); 
 
+void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index);
+void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index);
+void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load);
 
 int main( int argc, char **argv ) {
   // Return 1 if the command line args aren't correct
@@ -163,40 +168,72 @@ Cache setUpStringCache(char **argv, Cache ourCache){
 }
 
 void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index) {
-  cache.output[0]++;
+  cache.output[0]++; // Total loads
 
   std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
   uint32_t memory = std::stoi(s.c_str(), 0, 16); // Get binary representation of hex
 
   if (cache.memory_block.find(memory) != cache.memory_block.end()) { // Cache hit
-    cache.output[2]++;
+    cache.output[2]++; // Load hits
   } else { // Cache miss
-    uint32_t memory_tag = memory << 2;
-    memory_tag = memory_tag >> (32 - num_tag);
-
-    uint32_t memory_index = memory << (2+num_tag);
-    memory_index = memory_index >> (32 - num_index);
-    if (cache.index_set.find(memory_index) == cache.index_set.end()) { // New index
-      cache.index_set[memory_index] = new Set{0, {}, {}, {}};
-      cache.currentNumSets++;
-    }
-    
-    Block* block_ptr = new Block{memory_tag, true, false};
-    cache.memory_block[memory] = block_ptr;
-    Set* existed_set = cache.index_set[memory_index];
-    existed_set->blocks.push_back(*block_ptr);
-    existed_set->currentNumBlocks++;
+    updateCache(cache, memory, num_tag, num_index, true);
   }
 }
 
-void write_back_no_write_allocate(int numSets, int numBlocks, int numBytes, bool lru, std::string tracefile, Cache& cache) {
+void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index) {
+  cache.output[1]++; // Total stores
 
+  std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
+  uint32_t memory = std::stoi(s.c_str(), 0, 16); // Get binary representation of hex
+
+  if (cache.memory_block.find(memory) != cache.memory_block.end()) { // Cache hit
+    cache.output[4]++; // Store hits
+  } else { // Cache miss
+    if (cache.writeA) {
+      updateCache(cache, memory, num_tag, num_index, false);
+    } else {
+      cache.output[5]++; // Store misses
+    }
+  }
+}
+
+void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load) {
+  if (load) {
+    cache.output[3]++; // Load misses
+  } else {
+    cache.output[5]++; // Store misses
+  }
+  
+  uint32_t memory_tag = memory << 2;
+  memory_tag = memory_tag >> (32 - num_tag);
+
+  uint32_t memory_index = memory << (2+num_tag);
+  memory_index = memory_index >> (32 - num_index);
+
+  if (cache.index_set.find(memory_index) == cache.index_set.end()) { // New index
+    cache.index_set[memory_index] = new Set{0, {}, {}, {}};
+    cache.currentNumSets++;
+  }
+  Set* existed_set = cache.index_set[memory_index];
+  Block* block_ptr = new Block{memory_tag, true, false};
+  if (cache.lru) {
+    readLRU(cache, *existed_set, *block_ptr);
+  } else {
+    updateFIFO(cache, *existed_set, *block_ptr);
+  }
+  // CHANGE MAP by iterating through keys to mathc with the blocks and then use .erase() function with map to remove it completely.
+  cache.memory_block[memory] = block_ptr;
+  existed_set->blocks.push_back(*block_ptr);
+  existed_set->currentNumBlocks++;
+}
+
+void write_back_no_write_allocate(std::string tracefile, Cache& cache) {
   std::ifstream file(tracefile);
   std::string line;
 
-  int num_index = std::log2(numSets); // Number of bits for index
-  int num_offset = std::log2(numBytes) * 3; // Number of bits for offset, times 3 for changing from bytes to bits
-  int factor = std::log2(numBlocks); // Associativity factor
+  int num_index = std::log2(cache.MaxNumOfSets); // Number of bits for index
+  int num_offset = std::log2(cache.MaxNumBytes) * 3; // Number of bits for offset, times 3 for changing from bytes to bits
+  int factor = std::log2(cache.MaxNumBlocks); // Associativity factor
   int num_tag = 32 - num_index - num_offset - factor; // Number of bits for tag
 
   if (file.is_open()) {
@@ -209,11 +246,12 @@ void write_back_no_write_allocate(int numSets, int numBlocks, int numBytes, bool
         load(cache, iss, s, num_tag, num_index);
 
       } else if (s.c_str()[0] == 's') { // Store
-        std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
+        store(cache, iss, s, num_tag, num_index);
 
       } else {
         std::cerr << "First element of file is not l or s" << std::endl;
       }
+      cache.output[6]++; // Total cycles
     }
     file.close();
   } else {
@@ -242,10 +280,17 @@ void fifoEvict (Set s) {
   s.blocks.erase(std::find(s.blocks.begin(), s.blocks.end(), removedBlock));
 }
 
-void readLRU (Set s, Block b) {
-  // Moves it to the front of the list
-  s.lruLinkedList.remove(b);
-  s.lruLinkedList.push_front(b);
+void readLRU (Cache c, Set s, Block b) {
+  // If the LRU isn't full then add to it
+  if (!shouldEvict(c, s)){
+    // Moves it to the front of the list
+    s.lruLinkedList.remove(b);
+    s.lruLinkedList.push_front(b);
+
+  // Cause it to evict if otherwise
+  } else {
+    lruEvict(s);
+  }
 }
 
 void writeLRU (Cache c, Set s, Block b) {
@@ -262,8 +307,8 @@ void writeLRU (Cache c, Set s, Block b) {
 
 void lruEvict (Set s) {
   //Finds the block to remove
-  Block removedBlock = s.lruLinkedList.front();
-  s.lruLinkedList.pop_front();
+  Block removedBlock = s.lruLinkedList.back();
+  s.lruLinkedList.pop_back();
 
   //Removes this same block
   s.blocks.erase(std::find(s.blocks.begin(), s.blocks.end(), removedBlock));
