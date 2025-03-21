@@ -41,6 +41,7 @@ struct Cache {
 
 Cache setUpCache(char **argv);
 Cache setUpStringCache(char **argv, Cache ourCache);
+void printCacheStats(const Cache& cache);
 
 bool isValidArgs(int argc, char **argv);
 bool postivePowerOfTwo(std::string n);
@@ -53,6 +54,7 @@ void lruEvict (Set s);
 void writeLRU (Cache c, Set s, Block b);
 void readLRU (Cache c, Set s, Block b); 
 
+void read_file(Cache& cache);
 void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index);
 void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index);
 void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load);
@@ -65,8 +67,21 @@ int main( int argc, char **argv ) {
 
   //Sets Up the Cache
   Cache c = setUpCache(argv);
+
+  read_file(c);
+  printCacheStats(c);
   
   return 0;
+}
+
+void printCacheStats(const Cache& cache) {
+    std::cout << "Total loads: " << cache.output[0] << std::endl;
+    std::cout << "Total stores: " << cache.output[1] << std::endl;
+    std::cout << "Load hits: " << cache.output[2] << std::endl;
+    std::cout << "Load misses: " << cache.output[3] << std::endl;
+    std::cout << "Store hits: " << cache.output[4] << std::endl;
+    std::cout << "Store misses: " << cache.output[5] << std::endl;
+    std::cout << "Total cycles: " << cache.output[6] << std::endl;
 }
 
 bool isValidArgs(int argc, char **argv) {
@@ -227,8 +242,7 @@ void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool
   existed_set->currentNumBlocks++;
 }
 
-void read_file(std::string tracefile, Cache& cache) {
-  std::ifstream file(tracefile);
+void read_file(Cache& cache) {
   std::string line;
 
   int num_index = std::log2(cache.MaxNumOfSets); // Number of bits for index
@@ -236,26 +250,21 @@ void read_file(std::string tracefile, Cache& cache) {
   int factor = std::log2(cache.MaxNumBlocks); // Associativity factor
   int num_tag = 32 - num_index - num_offset - factor; // Number of bits for tag
 
-  if (file.is_open()) {
-    while (std::getline(file, line)) { // Go through each line of the file
-      std::istringstream iss(line); 
-      std::string s;
+  while (std::getline(std::cin, line)) { // Go through each line of the file
+    std::istringstream iss(line); 
+    std::string s;
 
-      std::getline(iss, s, ' '); // Get first element of line (l or s), split by a space 
-      if (s.c_str()[0] == 'l') { // Load
-        load(cache, iss, s, num_tag, num_index);
+    std::getline(iss, s, ' '); // Get first element of line (l or s), split by a space 
+    if (s.c_str()[0] == 'l') { // Load
+      load(cache, iss, s, num_tag, num_index);
 
-      } else if (s.c_str()[0] == 's') { // Store
-        store(cache, iss, s, num_tag, num_index);
+    } else if (s.c_str()[0] == 's') { // Store
+      store(cache, iss, s, num_tag, num_index);
 
-      } else {
-        std::cerr << "First element of file is not l or s" << std::endl;
-      }
-      cache.output[6]++; // Total cycles
+    } else {
+      std::cerr << "First element of file is not l or s" << std::endl;
     }
-    file.close();
-  } else {
-    std::cerr << "Unable to open file" << std::endl;
+    cache.output[6]++; // Total cycles
   }
 }
 
