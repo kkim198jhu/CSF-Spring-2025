@@ -14,11 +14,9 @@
 struct Block {
   uint32_t tag;
   bool valid, dirty;
-  uint32_t load_ts, access_ts;
 };
 
 struct Set {
-  int MaxNumBlocks = 0;
   int currentNumBlocks = 0;
   std::vector<Block> blocks;
   std::queue<Block> fifoQueue;
@@ -27,12 +25,13 @@ struct Set {
 
 struct Cache {
   int MaxNumOfSets = 0;
+  int MaxNumBlocks = 0;
   int currentNumSets = 0;
   bool writeA;
   bool writeT;
   bool lru;
-  std::vector<Set> sets;
-  std::map<uint32_t, Block *> index;
+  std::map<uint32_t, Set *> index_set;
+  std::map<uint32_t, Block *> memory_block;
 };
 
 Cache setUpCache(char **argv);
@@ -166,8 +165,7 @@ Cache setUpStringCache(char **argv, Cache ourCache){
   return ourCache;
 }
 
-void write_back_no_write_allocate(int numSets, int numBlocks, int numBytes, bool lru, std::string tracefile) {
-  
+void write_back_no_write_allocate(int numSets, int numBlocks, int numBytes, bool lru, std::string tracefile, Cache cache) {
 
   std::ifstream file(tracefile);
   std::string line;
@@ -187,38 +185,46 @@ void write_back_no_write_allocate(int numSets, int numBlocks, int numBytes, bool
 
   if (file.is_open()) {
       while (std::getline(file, line)) { // Go through each line of the file
-          std::istringstream iss(line); 
-          std::string s;
+        std::istringstream iss(line); 
+        std::string s;
 
-          std::getline(iss, s, ' '); // Get first element of line (l or s), split by a space 
-          if (s.c_str()[0] == 'l') { // Load
-            total_loads++;
+        std::getline(iss, s, ' '); // Get first element of line (l or s), split by a space 
+        if (s.c_str()[0] == 'l') { // Load
+          total_loads++;
 
-            std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
-            uint32_t memory = std::stoi(s.c_str(), 0, 16); // Get binary representation of hex
+          std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
+          uint32_t memory = std::stoi(s.c_str(), 0, 16); // Get binary representation of hex
 
-            if (index.find(memory) != index.end()) { // Cache hit
-              load_hits++;
-            } else { // Cache miss
-              uint32_t memory_tag = memory << 2;
-              memory_tag = memory_tag >> (32 - num_tag);
+          if (cache.memory_block.find(memory) != cache.memory_block.end()) { // Cache hit
+            load_hits++;
+          } else { // Cache miss
+            uint32_t memory_tag = memory << 2;
+            memory_tag = memory_tag >> (32 - num_tag);
 
-              uint32_t memory_index = memory << (2+num_tag);
-              memory_index = memory_index >> (32 - num_index);
-
-              Block new_block = {memory_tag, true, false};
-              Block* block_ptr = &new_block;
-              //blocks.push_back(new_block);
-              index[memory] = block_ptr;
+            uint32_t memory_index = memory << (2+num_tag);
+            memory_index = memory_index >> (32 - num_index);
+            if (cache.index_set.find(memory_index) != cache.index_set.end()) { // New index
+              std::vector<Block> new_blocks;
+              Set new_set = {0, new_blocks}; // Crete a new set for new index
+              Set* set_ptr = &new_set;
+              cache.index_set[memory_index] = set_ptr;
+              cache.currentNumSets++;
             }
 
-          } else if (s.c_str()[0] == 's') { // Store
-            std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
-
-          } else {
-            std::cerr << "First element of file is not l or s" << std::endl;
+            Block new_block = {memory_tag, true, false}; // Create new block for new tag
+            Block* block_ptr = &new_block;
+            Set existed_set = *cache.index_set[memory_index];
+            existed_set.blocks.push_back(new_block);
+            existed_set.currentNumBlocks++;
+            cache.memory_block[memory] = block_ptr;
           }
 
+        } else if (s.c_str()[0] == 's') { // Store
+          std::getline(iss, s, ' '); // Get second element of line (memory address), split by a space 
+
+        } else {
+          std::cerr << "First element of file is not l or s" << std::endl;
+        }
       }
       file.close();
   } else {
