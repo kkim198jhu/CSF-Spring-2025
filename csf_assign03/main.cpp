@@ -65,8 +65,9 @@ int main( int argc, char **argv ) {
     return 1;
   }
 
-  //Sets Up the Cache
+  // Sets Up the Cache
   Cache c = setUpCache(argv);
+  //Cache c = {256, 4, 16, 0, {}, true, false, false, {}, {}};
 
   read_file(c);
   printCacheStats(c);
