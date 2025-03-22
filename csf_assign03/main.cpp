@@ -46,6 +46,7 @@ void printCacheStats(const Cache& cache);
 bool isValidArgs(int argc, char **argv);
 bool postivePowerOfTwo(std::string n);
 bool isValidStringArgs(char **argv);
+void printCacheUpload (const Cache c);
 
 bool shouldEvict(Cache c, Set s);
 void fifoEvict (Set s);
@@ -64,15 +65,25 @@ int main( int argc, char **argv ) {
   if (!isValidArgs(argc, argv)){
     return 1;
   }
-
   // Sets Up the Cache
   Cache c = setUpCache(argv);
-  //Cache c = {256, 4, 16, 0, {}, true, false, false, {}, {}};
-
+  //Cache a = {256, 4, 16, 0, {}, true, false, false, {}, {}};
+  //printCacheUpload (a);
+  //printCacheUpload (c);
   read_file(c);
   printCacheStats(c);
   
   return 0;
+}
+
+void printCacheUpload (const Cache c) {
+  std::cout << "Max Num Of Sets: " << c.MaxNumOfSets << "\n";
+  std::cout << "Max Num Blocks: " << c.MaxNumBlocks << "\n";
+  std::cout << "Max Num Bytes: " << c.MaxNumBytes << "\n";
+  std::cout << "current Num Sets: " << c.currentNumSets << "\n";
+  std::cout << "writeA: " << c.writeA << "\n";
+  std::cout << "writeT: " << c.writeT << "\n";
+  std::cout << "lru: " << c.lru << "\n";
 }
 
 void printCacheStats(const Cache& cache) {
@@ -147,13 +158,11 @@ bool postivePowerOfTwo(std::string n) {
 
 Cache setUpCache(char **argv){
   int trueNumberOfSets = std::atoi(argv[1]);
+  int trueMaxNumBlocks = std::atoi(argv[2]);
+  int trueMaxNumBytes = std::atoi(argv[3]);
 
   //Intializes the caches
-  Cache ourCache;
-  std::vector<Set> ourSets;
-  ourCache.MaxNumOfSets = trueNumberOfSets;
-  ourCache.MaxNumBlocks = std::atoi(argv[2]);
-
+  Cache ourCache = {trueNumberOfSets, trueMaxNumBlocks, trueMaxNumBytes, 0, {}, false, false, false, {}, {}};
   return setUpStringCache(argv, ourCache);
 } 
 
