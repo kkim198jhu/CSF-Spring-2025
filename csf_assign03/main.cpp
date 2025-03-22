@@ -255,8 +255,10 @@ void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool
   }
   Set* existed_set = cache.index_set[memory_index];
   Block* block_ptr = new Block{memory_tag, true, false};
-  if (cache.lru) {
+  if (cache.lru && load) {
     readLRU(cache, *existed_set, *block_ptr);
+  } else if (cache.lru && !load) {
+    writeLRU(cache, *existed_set, *block_ptr);
   } else {
     updateFIFO(cache, *existed_set, *block_ptr);
   }
