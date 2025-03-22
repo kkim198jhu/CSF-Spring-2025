@@ -197,47 +197,49 @@ Cache setUpStringCache(char **argv, Cache ourCache){
 }
 
 void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index) {
-    cache.output[0]++; // Total loads
+  cache.output[0]++; // Total loads
 
-    if (!(std::getline(iss, s, ' '))) { // Ensure we read a value
-        std::cerr << "Error: Unexpected format in trace file (load)" << std::endl;
-        return;
-    }
+  if (!(std::getline(iss, s, ' '))) { // Ensure we read a value
+      std::cerr << "Error: Unexpected format in trace file (load)" << std::endl;
+      return;
+  }
 
-    try {
-        uint32_t memory = std::stoul(s, nullptr, 16); // Use std::stoul to handle large values
-        if (cache.memory_block.find(memory) != cache.memory_block.end()) {
-            cache.output[2]++; // Load hits
-        } else {
-            updateCache(cache, memory, num_tag, num_index, true);
-        }
-    } catch (const std::exception& e) {
-        std::cerr << "Error: Invalid memory address in trace file: " << s << std::endl;
+  try {
+    uint32_t memory = std::stoul(s, nullptr, 16); // Use std::stoul to handle large values
+    if (cache.memory_block.find(memory) != cache.memory_block.end()) {
+      cache.output[2]++; // Load hits
+      cache.output[6]++; //Stores cycle
+    } else {
+      updateCache(cache, memory, num_tag, num_index, true);
     }
+  } catch (const std::exception& e) {
+    std::cerr << "Error: Invalid memory address in trace file: " << s << std::endl;
+  }
 }
 
 void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index) {
-    cache.output[1]++; // Total stores
+  cache.output[1]++; // Total stores
 
-    if (!(std::getline(iss, s, ' '))) { // Ensure we read a value
-        std::cerr << "Error: Unexpected format in trace file (store)" << std::endl;
-        return;
-    }
+  if (!(std::getline(iss, s, ' '))) { // Ensure we read a value
+    std::cerr << "Error: Unexpected format in trace file (store)" << std::endl;
+    return;
+  }
 
-    try {
-        uint32_t memory = std::stoul(s, nullptr, 16);
-        if (cache.memory_block.find(memory) != cache.memory_block.end()) {
-            cache.output[4]++; // Store hits
+  try {
+      uint32_t memory = std::stoul(s, nullptr, 16);
+      if (cache.memory_block.find(memory) != cache.memory_block.end()) {
+        cache.output[4]++; // Store hits
+        cache.output[6]++; //Stores cycle
+      } else {
+        if (cache.writeA) {
+          updateCache(cache, memory, num_tag, num_index, false);
         } else {
-            if (cache.writeA) {
-                updateCache(cache, memory, num_tag, num_index, false);
-            } else {
-                cache.output[5]++; // Store misses
-            }
+          cache.output[5]++; // Store misses
         }
-    } catch (const std::exception& e) {
-        std::cerr << "Error: Invalid memory address in trace file: " << s << std::endl;
-    }
+      }
+  } catch (const std::exception& e) {
+    std::cerr << "Error: Invalid memory address in trace file: " << s << std::endl;
+  }
 }
 
 void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load) {
@@ -246,7 +248,8 @@ void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool
   } else {
     cache.output[5]++; // Store misses
   }
-  
+  cache.output[6] += 1 + 100 * (cache.MaxNumBytes / 4); //Stores cycle
+
   uint32_t memory_tag = memory << 2;
   memory_tag = memory_tag >> (32 - num_tag);
 
@@ -289,7 +292,6 @@ void read_file(Cache& cache) {
     } else {
       std::cerr << "First element of file is not l or s" << std::endl;
     }
-    cache.output[6]++; // Total cycles
   }
 }
 
