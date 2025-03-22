@@ -55,8 +55,9 @@ bool shouldEvict(Cache c, Set &s);
 void fifoEvict (Cache &c, Set &s);
 void updateFIFO(Cache &c, Set &s, const Block &b);
 void lruEvict (Cache &c, Set &s);
-void writeLRU (Cache &c, Set &s, const Block &b);
-void readLRU (Cache &c, Set &s, const Block &b); 
+void Evict (Cache &c, Set &s, Block &removedBlock);
+void hitLRU (Set &s, const Block &b);
+void missLRU (Cache &c, Set &s, const Block &b); 
 
 void read_file(Cache& cache);
 void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index);
@@ -258,10 +259,8 @@ void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool
   }
   Set* existed_set = cache.index_set[memory_index];
   Block* block_ptr = new Block{memory_tag, memory, true, false};
-  if (cache.lru && load) {
-    readLRU(cache, *existed_set, *block_ptr);
-  } else if (cache.lru && !load) {
-    writeLRU(cache, *existed_set, *block_ptr);
+  if (cache.lru) {
+    missLRU(cache, *existed_set, *block_ptr);
   } else {
     updateFIFO(cache, *existed_set, *block_ptr);
   }
@@ -297,12 +296,13 @@ void read_file(Cache& cache) {
 void updateFIFO(Cache &c, Set &s, const Block &b) {
   if (shouldEvict(c, s)) {
     fifoEvict(c, s);
+  } else {
+    s.currentNumBlocks++;
   }
   // Now perform insertion
   s.fifoQueue.push(b);
   s.blocks.push_back(b);
   s.blockIndexMap[b.memory] = int(s.blocks.size()) - 1;
-  s.currentNumBlocks++;
 }
 
 void fifoEvict (Cache &c, Set &s) {
@@ -310,54 +310,27 @@ void fifoEvict (Cache &c, Set &s) {
   Block removedBlock = s.fifoQueue.front();
   s.fifoQueue.pop();
 
-  std::unordered_map<uint32_t, int>::iterator it = s.blockIndexMap.find(removedBlock.memory);
-  if (it == s.blockIndexMap.end()) {
-    std::cerr << "Error: Block tag " << removedBlock.memory << " not found in blockIndexMap.\n";
-    return;  // Prevent segfault
-  }
-  int index = it->second;
-
-  // Swap the back index and the current and remove
-  s.blocks[index] = s.blocks.back();
-  s.blocks.pop_back();
-  
-  // Erase the removed block's entry from the map
-  s.blockIndexMap.erase(it);
-  
-  // If we swapped, update the index of the block that was moved.
-  if (index < int(s.blocks.size())) {
-    std::unordered_map<uint32_t, int>::iterator it2 = s.blockIndexMap.find(s.blocks[index].memory);
-    it2->second = index;
-  }
-  
-  //Removes it from the hitting map
-  std::map<uint32_t, Block *> ::iterator itBlock = c.memory_block.find(removedBlock.memory);
-  c.memory_block.erase(itBlock);
-
-  s.currentNumBlocks--;
+  Evict(c, s, removedBlock);
 }
 
-void readLRU(Cache &c, Set &s, const Block &b) {
+void missLRU(Cache &c, Set &s, const Block &b) {
   if (shouldEvict(c, s)) {
     lruEvict(c, s);
+  } else {
+    s.currentNumBlocks++;
   }
+
   // Add to front of list and update structures.
   s.lruLinkedList.remove(b);
   s.lruLinkedList.push_front(b);
   s.blocks.push_back(b);
   s.blockIndexMap[b.memory] = int(s.blocks.size()) - 1;
-  s.currentNumBlocks++;
 }
 
-void writeLRU(Cache &c, Set &s, const Block &b) {
-  if (shouldEvict(c, s)) {
-    lruEvict(c, s);
-  }
+void hitLRU(Set &s, const Block &b) {
   // Add to front of list and update structures.
+  s.lruLinkedList.remove(b);
   s.lruLinkedList.push_front(b);
-  s.blocks.push_back(b);
-  s.blockIndexMap[b.memory] = int(s.blocks.size()) - 1;
-  s.currentNumBlocks++;
 }
 
 void lruEvict (Cache &c, Set &s) {
@@ -365,6 +338,10 @@ void lruEvict (Cache &c, Set &s) {
   Block removedBlock = s.lruLinkedList.back();
   s.lruLinkedList.pop_back();
 
+  Evict(c, s, removedBlock);
+}
+
+void Evict (Cache &c, Set &s, Block &removedBlock){
   // Finds the position
   std::unordered_map<uint32_t, int>::iterator it = s.blockIndexMap.find(removedBlock.memory);
   int index = it->second;
@@ -385,8 +362,6 @@ void lruEvict (Cache &c, Set &s) {
   //Removes it from the hitting map
   std::map<uint32_t, Block *> ::iterator itBlock = c.memory_block.find(removedBlock.memory);
   c.memory_block.erase(itBlock);
-
-  s.currentNumBlocks--;
 }
 
 bool shouldEvict(Cache c, Set &s){
