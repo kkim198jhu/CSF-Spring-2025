@@ -301,7 +301,7 @@ void updateFIFO(Cache &c, Set &s, const Block &b) {
   // Now perform insertion
   s.fifoQueue.push(b);
   s.blocks.push_back(b);
-  s.blockIndexMap[b.tag] = int(s.blocks.size()) - 1;
+  s.blockIndexMap[b.memory] = int(s.blocks.size()) - 1;
   s.currentNumBlocks++;
 }
 
@@ -310,9 +310,13 @@ void fifoEvict (Cache &c, Set &s) {
   Block removedBlock = s.fifoQueue.front();
   s.fifoQueue.pop();
 
-  std::unordered_map<uint32_t, int>::iterator it = s.blockIndexMap.find(removedBlock.tag);
+  std::unordered_map<uint32_t, int>::iterator it = s.blockIndexMap.find(removedBlock.memory);
+  if (it == s.blockIndexMap.end()) {
+    std::cerr << "Error: Block tag " << removedBlock.memory << " not found in blockIndexMap.\n";
+    return;  // Prevent segfault
+  }
   int index = it->second;
-  
+
   // Swap the back index and the current and remove
   s.blocks[index] = s.blocks.back();
   s.blocks.pop_back();
@@ -322,7 +326,7 @@ void fifoEvict (Cache &c, Set &s) {
   
   // If we swapped, update the index of the block that was moved.
   if (index < int(s.blocks.size())) {
-    std::unordered_map<uint32_t, int>::iterator it2 = s.blockIndexMap.find(s.blocks[index].tag);
+    std::unordered_map<uint32_t, int>::iterator it2 = s.blockIndexMap.find(s.blocks[index].memory);
     it2->second = index;
   }
   
@@ -341,7 +345,7 @@ void readLRU(Cache &c, Set &s, const Block &b) {
   s.lruLinkedList.remove(b);
   s.lruLinkedList.push_front(b);
   s.blocks.push_back(b);
-  s.blockIndexMap[b.tag] = int(s.blocks.size()) - 1;
+  s.blockIndexMap[b.memory] = int(s.blocks.size()) - 1;
   s.currentNumBlocks++;
 }
 
@@ -352,7 +356,7 @@ void writeLRU(Cache &c, Set &s, const Block &b) {
   // Add to front of list and update structures.
   s.lruLinkedList.push_front(b);
   s.blocks.push_back(b);
-  s.blockIndexMap[b.tag] = int(s.blocks.size()) - 1;
+  s.blockIndexMap[b.memory] = int(s.blocks.size()) - 1;
   s.currentNumBlocks++;
 }
 
@@ -362,7 +366,7 @@ void lruEvict (Cache &c, Set &s) {
   s.lruLinkedList.pop_back();
 
   // Finds the position
-  std::unordered_map<uint32_t, int>::iterator it = s.blockIndexMap.find(removedBlock.tag);
+  std::unordered_map<uint32_t, int>::iterator it = s.blockIndexMap.find(removedBlock.memory);
   int index = it->second;
    
   // Swap the back index and the current and remove
@@ -374,7 +378,7 @@ void lruEvict (Cache &c, Set &s) {
    
   // If we swapped, update the index of the block that was moved.
   if (index < int(s.blocks.size())) {
-    std::unordered_map<uint32_t, int>::iterator it2 = s.blockIndexMap.find(s.blocks[index].tag);
+    std::unordered_map<uint32_t, int>::iterator it2 = s.blockIndexMap.find(s.blocks[index].memory);
     it2->second = index;
   }
  
