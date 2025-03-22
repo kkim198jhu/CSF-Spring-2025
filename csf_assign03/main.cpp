@@ -272,7 +272,7 @@ void read_file(Cache& cache) {
   std::string line;
 
   int num_index = std::log2(cache.MaxNumOfSets); // Number of bits for index
-  int num_offset = std::log2(cache.MaxNumBytes) * 3; // Number of bits for offset, times 3 for changing from bytes to bits
+  int num_offset = std::log2(cache.MaxNumBytes); // Number of bits for offset, times 3 for changing from bytes to bits
   int factor = std::log2(cache.MaxNumBlocks); // Associativity factor
   int num_tag = 32 - num_index - num_offset - factor; // Number of bits for tag
 
