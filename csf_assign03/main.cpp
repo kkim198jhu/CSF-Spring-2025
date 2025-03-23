@@ -232,10 +232,12 @@ void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, in
       if (cache.memory_block.find(memory) != cache.memory_block.end()) { // Store hit
         hit(cache, memory, num_tag, num_index, false);
       } else {
+        
         if (cache.writeA) { // Write allocate
           miss(cache, memory, num_tag, num_index, false); // Modifies cache
         } else { // No write allocate
           cache.output[5]++; // Store misses, doesnt modify cache
+          cache.output[6] += 100; // Total cycles
         }
       }
   } catch (const std::exception& e) {
@@ -266,7 +268,7 @@ void miss(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load) 
   } else {
     cache.output[5]++; // Store misses
   }
-  cache.output[6] += 1 + 100 * (cache.MaxNumBytes / 4); // Total cycles
+  cache.output[6] += 1 + 100 * (cache.MaxNumBytes / 4);
 
   uint32_t memory_tag = memory << 2;
   memory_tag = memory_tag >> (32 - num_tag);
@@ -367,6 +369,8 @@ void lruEvict (Cache &c, Set &s) {
 }
 
 void Evict (Cache &c, Set &s, Block &removedBlock){
+  c.output[6] += 100;
+
   // Finds the position
   std::unordered_map<uint32_t, int>::iterator it = s.blockIndexMap.find(removedBlock.memory);
   int index = it->second;
