@@ -17,7 +17,7 @@ struct Block {
   uint32_t memory;
   bool valid, dirty;
   bool operator==(const Block& other) const {
-    return (tag == other.tag);
+    return (tag == other.tag && memory == other.memory);
   }
 };
 
@@ -250,6 +250,15 @@ void hit(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load) {
     cache.output[2]++; // Load hits
   } else {
     cache.output[4]++; // Store hits
+
+    if (!cache.writeT) {
+      // Marks block as dirty
+      Block* block_ptr = cache.memory_block[memory];
+      block_ptr->dirty = true;
+      cache.output[6]++; // 1 cycle for store hit 
+    } else {
+      cache.output[6] += (1 + 100);
+    }
   }
   cache.output[6]++; // Total cycles
 
@@ -267,6 +276,9 @@ void miss(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load) 
     cache.output[3]++; // Load misses
   } else {
     cache.output[5]++; // Store misses
+    if (cache.writeT) {
+      cache.output[6] += 100;
+    }
   }
   cache.output[6] += 1 + 100 * (cache.MaxNumBytes / 4);
 
@@ -323,9 +335,9 @@ void read_file(Cache& cache) {
 void updateFIFO(Cache &c, Set &s, const Block &b) {
   if (shouldEvict(c, s)) {
     fifoEvict(c, s);
-  } else {
-    s.currentNumBlocks++;
   }
+  s.currentNumBlocks++;
+  
   // Now perform insertion
   s.fifoQueue.push(b);
   s.blocks.push_back(b);
@@ -343,9 +355,9 @@ void fifoEvict (Cache &c, Set &s) {
 void missLRU(Cache &c, Set &s, const Block &b) {
   if (shouldEvict(c, s)) {
     lruEvict(c, s);
-  } else {
-    s.currentNumBlocks++;
   }
+  s.currentNumBlocks++;
+  
 
   // Add to front of list and update structures.
   s.lruLinkedList.remove(b);
@@ -391,6 +403,12 @@ void Evict (Cache &c, Set &s, Block &removedBlock){
   //Removes it from the hitting map
   std::map<uint32_t, Block *> ::iterator itBlock = c.memory_block.find(removedBlock.memory);
   c.memory_block.erase(itBlock);
+
+  if (!c.writeT && removedBlock.dirty) {
+    c.output[6] += 100 * (c.MaxNumBytes / 4);  // 3200 cycles for a 128-byte block
+  }
+
+  s.currentNumBlocks--;
 }
 
 bool shouldEvict(Cache c, Set &s){
