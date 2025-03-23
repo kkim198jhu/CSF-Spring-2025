@@ -62,7 +62,10 @@ void missLRU (Cache &c, Set &s, const Block &b);
 void read_file(Cache& cache);
 void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index);
 void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index);
-void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load);
+void hit(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load);
+void miss(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load);
+void miss_evict(bool lru, Set* existed_set, Block* block_ptr, Cache& cache);
+
 
 int main( int argc, char **argv ) {
   // Return 1 if the command line args aren't correct
@@ -196,7 +199,7 @@ Cache setUpStringCache(char **argv, Cache ourCache){
   return ourCache;
 }
 
-void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index) {
+void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index, int num_offset) {
   cache.output[0]++; // Total loads
 
   if (!(std::getline(iss, s, ' '))) { // Ensure we read a value
@@ -205,19 +208,18 @@ void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int
   }
 
   try {
-    uint32_t memory = std::stoul(s, nullptr, 16); // Use std::stoul to handle large values
-    if (cache.memory_block.find(memory) != cache.memory_block.end()) {
-      cache.output[2]++; // Load hits
-      cache.output[6]++; //Stores cycle
+    uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
+    if (cache.memory_block.find(memory) != cache.memory_block.end()) { // Load hit
+      hit(cache, memory, num_tag, num_index, true);
     } else {
-      updateCache(cache, memory, num_tag, num_index, true);
+      miss(cache, memory, num_tag, num_index, true);
     }
   } catch (const std::exception& e) {
     std::cerr << "Error: Invalid memory address in trace file: " << s << std::endl;
   }
 }
 
-void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index) {
+void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index, int num_offset) {
   cache.output[1]++; // Total stores
 
   if (!(std::getline(iss, s, ' '))) { // Ensure we read a value
@@ -226,15 +228,14 @@ void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, in
   }
 
   try {
-      uint32_t memory = std::stoul(s, nullptr, 16);
-      if (cache.memory_block.find(memory) != cache.memory_block.end()) {
-        cache.output[4]++; // Store hits
-        cache.output[6]++; //Stores cycle
+      uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
+      if (cache.memory_block.find(memory) != cache.memory_block.end()) { // Store hit
+        hit(cache, memory, num_tag, num_index, false);
       } else {
-        if (cache.writeA) {
-          updateCache(cache, memory, num_tag, num_index, false);
-        } else {
-          cache.output[5]++; // Store misses
+        if (cache.writeA) { // Write allocate
+          miss(cache, memory, num_tag, num_index, false); // Modifies cache
+        } else { // No write allocate
+          cache.output[5]++; // Store misses, doesnt modify cache
         }
       }
   } catch (const std::exception& e) {
@@ -242,13 +243,30 @@ void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, in
   }
 }
 
-void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load) {
+void hit(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load) {
+  if (load) {
+    cache.output[2]++; // Load hits
+  } else {
+    cache.output[4]++; // Store hits
+  }
+  cache.output[6]++; // Total cycles
+
+  uint32_t memory_index = memory << (2+num_tag);
+  memory_index = memory_index >> (32 - num_index);
+
+  Set* existed_set = cache.index_set[memory_index];
+  Block* block_ptr = cache.memory_block[memory];
+
+  hitLRU(*existed_set, *block_ptr);
+}
+
+void miss(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load) {
   if (load) {
     cache.output[3]++; // Load misses
   } else {
     cache.output[5]++; // Store misses
   }
-  cache.output[6] += 1 + 100 * (cache.MaxNumBytes / 4); //Stores cycle
+  cache.output[6] += 1 + 100 * (cache.MaxNumBytes / 4); // Total cycles
 
   uint32_t memory_tag = memory << 2;
   memory_tag = memory_tag >> (32 - num_tag);
@@ -262,12 +280,17 @@ void updateCache(Cache& cache, uint32_t memory, int num_tag, int num_index, bool
   }
   Set* existed_set = cache.index_set[memory_index];
   Block* block_ptr = new Block{memory_tag, memory, true, false};
-  if (cache.lru) {
+  miss_evict(cache.lru, existed_set, block_ptr, cache);
+  cache.memory_block[memory] = block_ptr; // Add new block to map
+}
+
+
+void miss_evict(bool lru, Set* existed_set, Block* block_ptr, Cache& cache) {
+  if (lru) {
     missLRU(cache, *existed_set, *block_ptr);
   } else {
     updateFIFO(cache, *existed_set, *block_ptr);
   }
-  cache.memory_block[memory] = block_ptr; // Add new block to map
 }
 
 void read_file(Cache& cache) {
@@ -284,10 +307,10 @@ void read_file(Cache& cache) {
 
     std::getline(iss, s, ' '); // Get first element of line (l or s), split by a space 
     if (s.c_str()[0] == 'l') { // Load
-      load(cache, iss, s, num_tag, num_index);
+      load(cache, iss, s, num_tag, num_index, num_offset);
 
     } else if (s.c_str()[0] == 's') { // Store
-      store(cache, iss, s, num_tag, num_index);
+      store(cache, iss, s, num_tag, num_index, num_offset);
 
     } else {
       std::cerr << "First element of file is not l or s" << std::endl;
