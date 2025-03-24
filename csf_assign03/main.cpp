@@ -26,8 +26,9 @@ struct Set {
   int memoryIndex = 0;
   std::vector<Block> blocks;
   std::queue<Block> fifoQueue;
-  std::list<Block> lruLinkedList;
+  std::list<Block*> lruLinkedList;
   std::unordered_map<uint32_t, int> blockIndexMap;
+  std::unordered_map<Block*, std::list<Block*>::iterator> lruBlockMap;
 
   bool operator==(const Set& other) const {
     return (currentNumBlocks == other.currentNumBlocks && blocks == other.blocks);
@@ -47,8 +48,9 @@ struct Cache {
   bool writeA;
   bool writeT;
   bool lru;
-  std::queue<Set> fifoSetQueue;
-  std::list<Set> lruSetLinkedList;
+  std::queue<Set*> fifoSetQueue;
+  std::list<Set*> lruSetLinkedList;
+  std::unordered_map<Set*, std::list<Set*>::iterator> lruSetMap;
   std::unordered_map<uint32_t, Set *> index_set;
   std::unordered_map<uint32_t, Block *> memory_block;
 };
@@ -67,8 +69,8 @@ void fifoEvict (Cache &c, Set &s);
 void updateFIFO(Cache &c, Set &s, const Block &b);
 void lruEvict (Cache &c, Set &s);
 void Evict (Cache &c, Set &s, Block &removedBlock);
-void hitLRU (Cache &c, Set &s, const Block &b);
-void missLRU (Cache &c, Set &s, const Block &b); 
+void hitLRU (Cache &c, Set &s, Block &b);
+void missLRU (Cache &c, Set &s, Block &b); 
 
 void addToSet(Cache &c, Set &s);
 void setEvict(Cache &c);
@@ -183,7 +185,7 @@ Cache setUpCache(char **argv){
   int trueMaxNumBytes = std::atoi(argv[3]);
 
   //Intializes the caches
-  Cache ourCache = {trueNumberOfSets, trueMaxNumBlocks, trueMaxNumBytes, 0, {}, false, false, false, {}, {}, {}, {}};
+  Cache ourCache = {trueNumberOfSets, trueMaxNumBlocks, trueMaxNumBytes, 0, {}, false, false, false, {}, {}, {}, {}, {}};
   return setUpStringCache(argv, ourCache);
 } 
 
@@ -221,7 +223,6 @@ void load(Cache& cache, std::istringstream& iss, std::string s, int num_index, i
       return;
   }
   s = s.substr(2);
-  std::cout << s << std::endl;
 
   try {
     uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
@@ -243,7 +244,6 @@ void store(Cache& cache, std::istringstream& iss, std::string s, int num_index, 
     return;
   }
   s = s.substr(2);
-  std::cout << s << std::endl;
 
   try {
       uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
@@ -285,8 +285,9 @@ void hit(Cache& cache, uint32_t memory, int num_index, int num_offset, bool load
   Set* existed_set = cache.index_set[memory_index];
   Block* block_ptr = cache.memory_block[memory];
   existed_set -> memoryIndex = memory_index;
-
-  hitLRU(cache, *existed_set, *block_ptr);
+  if (cache.lru){
+    hitLRU(cache, *existed_set, *block_ptr);
+  }
 }
 
 void miss(Cache& cache, uint32_t memory, int num_index, int num_offset, bool load) {
@@ -306,7 +307,7 @@ void miss(Cache& cache, uint32_t memory, int num_index, int num_offset, bool loa
 
 
   if (cache.index_set.find(memory_index) == cache.index_set.end()) { // New index
-    Set *s = new Set{0, int(memory_index), {}, {}, {}, {}};
+    Set *s = new Set{0, int(memory_index), {}, {}, {}, {}, {}};
     cache.index_set[memory_index] = s;
     cache.currentNumSets++;
     addToSet(cache, *s);
@@ -331,7 +332,7 @@ void miss(Cache& cache, uint32_t memory, int num_index, int num_offset, bool loa
 
 void setEvict(Cache &c) {
   // Finds the removing set
-  Set removeS;
+  Set * removeS;
   if (c.lru) {
     removeS = c.lruSetLinkedList.back();
     c.lruSetLinkedList.pop_back();
@@ -341,20 +342,22 @@ void setEvict(Cache &c) {
   }
 
   //Removes the blocks and set from the map
-  for (Block curBlock : removeS.blocks) {
+  for (Block curBlock : removeS -> blocks) {
     c.memory_block.erase(curBlock.memory);
   }
 
-  c.index_set.erase(removeS.memoryIndex);
+  c.index_set.erase(removeS -> memoryIndex);
   
 }
 
 void addToSet(Cache &c, Set &s){
   //Finds the correct set
   if (c.lru) {
-    c.lruSetLinkedList.push_front(s);
+    c.lruSetLinkedList.push_front(&s);
+    std::list<Set*>::iterator it = c.lruSetLinkedList.begin();
+    c.lruSetMap[&s] = it;
   } else {
-    c.fifoSetQueue.push(s);
+    c.fifoSetQueue.push(&s);
   }
 }
 
@@ -373,7 +376,6 @@ void read_file(Cache& cache) {
   int num_offset = std::log2(cache.MaxNumBytes); // Number of bits for offset, times 3 for changing from bytes to bits
   //int factor = std::log2(cache.MaxNumBlocks); // Associativity factor
   //int num_tag = 32 - num_index - num_offset - factor; // Number of bits for tag
-
   while (std::getline(std::cin, line)) { // Go through each line of the file
     std::istringstream iss(line); 
     std::string s;
@@ -411,41 +413,47 @@ void fifoEvict (Cache &c, Set &s) {
   Evict(c, s, removedBlock);
 }
 
-void missLRU(Cache &c, Set &s, const Block &b) {
+void missLRU(Cache &c, Set &s, Block &b) {
   if (shouldEvict(c, s)) {
     lruEvict(c, s);
   }
 
   s.currentNumBlocks++;
   
-  // Add to front of list and update structures.
-  s.lruLinkedList.remove(b);
-  s.lruLinkedList.push_front(b);
+  // Add to front of list
+  s.lruLinkedList.push_front(&b);
+  s.lruBlockMap[&b] = s.lruLinkedList.begin();
 
-  // Maintains the set LRU
-  c.lruSetLinkedList.remove(s);
-  c.lruSetLinkedList.push_front(s);
+  // Move set to the front in cache LRU list in O(1) time
+  std::list<Set*>::iterator setIt = c.lruSetMap[&s];   
+  c.lruSetLinkedList.erase(setIt);
+  c.lruSetLinkedList.push_front(&s);
+  c.lruSetMap[&s] = c.lruSetLinkedList.begin();
 
   s.blocks.push_back(b);
   s.blockIndexMap[b.memory] = int(s.blocks.size()) - 1;
 }
 
-void hitLRU(Cache &c, Set &s, const Block &b) {
-  // Add to front of list and update structures.
-  s.lruLinkedList.remove(b);
-  s.lruLinkedList.push_front(b);
+void hitLRU(Cache &c, Set &s, Block &b) {
+  // Add to front of list
+  std::list<Block*>::iterator blockIt = s.lruBlockMap[&b];   
+  s.lruLinkedList.erase(blockIt);
+  s.lruLinkedList.push_front(&b);
+  s.lruBlockMap[&b] = s.lruLinkedList.begin();
 
-  // Maintains the set LRU
-  c.lruSetLinkedList.remove(s);
-  c.lruSetLinkedList.push_front(s);
+  // Move set to the front in cache LRU list in O(1) time
+  std::list<Set*>::iterator setIt = c.lruSetMap[&s];   
+  c.lruSetLinkedList.erase(setIt);
+  c.lruSetLinkedList.push_front(&s);
+  c.lruSetMap[&s] = c.lruSetLinkedList.begin();
 }
 
 void lruEvict (Cache &c, Set &s) {
   //Finds the block to remove
-  Block removedBlock = s.lruLinkedList.back();
+  Block * removedBlock = s.lruLinkedList.back();
   s.lruLinkedList.pop_back();
 
-  Evict(c, s, removedBlock);
+  Evict(c, s, *removedBlock);
 }
 
 void Evict (Cache &c, Set &s, Block &removedBlock){
