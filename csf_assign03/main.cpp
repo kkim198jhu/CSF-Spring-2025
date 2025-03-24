@@ -23,11 +23,20 @@ struct Block {
 
 struct Set {
   int currentNumBlocks = 0;
+  int memoryIndex = 0;
   std::vector<Block> blocks;
   std::queue<Block> fifoQueue;
   std::list<Block> lruLinkedList;
   std::unordered_map<uint32_t, int> blockIndexMap;
- };
+
+  bool operator==(const Set& other) const {
+    return (currentNumBlocks == other.currentNumBlocks && blocks == other.blocks);
+  }
+
+  void delete_self() {
+    delete this;
+  }
+};
 
 struct Cache {
   int MaxNumOfSets = 0;
@@ -38,8 +47,10 @@ struct Cache {
   bool writeA;
   bool writeT;
   bool lru;
-  std::map<uint32_t, Set *> index_set;
-  std::map<uint32_t, Block *> memory_block;
+  std::queue<Set> fifoSetQueue;
+  std::list<Set> lruSetLinkedList;
+  std::unordered_map<uint32_t, Set *> index_set;
+  std::unordered_map<uint32_t, Block *> memory_block;
 };
 
 Cache setUpCache(char **argv);
@@ -56,14 +67,17 @@ void fifoEvict (Cache &c, Set &s);
 void updateFIFO(Cache &c, Set &s, const Block &b);
 void lruEvict (Cache &c, Set &s);
 void Evict (Cache &c, Set &s, Block &removedBlock);
-void hitLRU (Set &s, const Block &b);
+void hitLRU (Cache &c, Set &s, const Block &b);
 void missLRU (Cache &c, Set &s, const Block &b); 
 
+void addToSet(Cache &c, Set &s);
+void setEvict(Cache &c);
+
 void read_file(Cache& cache);
-void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index);
-void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index);
-void hit(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load);
-void miss(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load);
+void load(Cache& cache, std::istringstream& iss, std::string s, int num_index);
+void store(Cache& cache, std::istringstream& iss, std::string s, int num_index);
+void hit(Cache& cache, uint32_t memory, int num_index, int num_offset, bool load);
+void miss(Cache& cache, uint32_t memory, int num_index, int num_offset, bool load);
 void miss_evict(bool lru, Set* existed_set, Block* block_ptr, Cache& cache);
 
 
@@ -169,7 +183,7 @@ Cache setUpCache(char **argv){
   int trueMaxNumBytes = std::atoi(argv[3]);
 
   //Intializes the caches
-  Cache ourCache = {trueNumberOfSets, trueMaxNumBlocks, trueMaxNumBytes, 0, {}, false, false, false, {}, {}};
+  Cache ourCache = {trueNumberOfSets, trueMaxNumBlocks, trueMaxNumBytes, 0, {}, false, false, false, {}, {}, {}, {}};
   return setUpStringCache(argv, ourCache);
 } 
 
@@ -199,7 +213,7 @@ Cache setUpStringCache(char **argv, Cache ourCache){
   return ourCache;
 }
 
-void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index, int num_offset) {
+void load(Cache& cache, std::istringstream& iss, std::string s, int num_index, int num_offset) {
   cache.output[0]++; // Total loads
 
   if (!(std::getline(iss, s, ' '))) { // Ensure we read a value
@@ -210,16 +224,16 @@ void load(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int
   try {
     uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
     if (cache.memory_block.find(memory) != cache.memory_block.end()) { // Load hit
-      hit(cache, memory, num_tag, num_index, true);
+      hit(cache, memory, num_index, num_offset, true);
     } else {
-      miss(cache, memory, num_tag, num_index, true);
+      miss(cache, memory, num_index, num_offset, true);
     }
   } catch (const std::exception& e) {
     std::cerr << "Error: Invalid memory address in trace file: " << s << std::endl;
   }
 }
 
-void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, int num_index, int num_offset) {
+void store(Cache& cache, std::istringstream& iss, std::string s, int num_index, int num_offset) {
   cache.output[1]++; // Total stores
 
   if (!(std::getline(iss, s, ' '))) { // Ensure we read a value
@@ -230,11 +244,11 @@ void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, in
   try {
       uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
       if (cache.memory_block.find(memory) != cache.memory_block.end()) { // Store hit
-        hit(cache, memory, num_tag, num_index, false);
+        hit(cache, memory, num_index, num_offset, false);
       } else {
         
         if (cache.writeA) { // Write allocate
-          miss(cache, memory, num_tag, num_index, false); // Modifies cache
+          miss(cache, memory, num_index, num_offset, false); // Modifies cache
         } else { // No write allocate
           cache.output[5]++; // Store misses, doesnt modify cache
           cache.output[6] += 100; // Total cycles
@@ -245,7 +259,7 @@ void store(Cache& cache, std::istringstream& iss, std::string s, int num_tag, in
   }
 }
 
-void hit(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load) {
+void hit(Cache& cache, uint32_t memory, int num_index, int num_offset, bool load) {
   if (load) {
     cache.output[2]++; // Load hits
   } else {
@@ -262,42 +276,83 @@ void hit(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load) {
   }
   cache.output[6]++; // Total cycles
 
-  uint32_t memory_index = memory << (2+num_tag);
-  memory_index = memory_index >> (32 - num_index);
+  uint32_t memory_index = (memory >> num_offset) & ((1 << num_index) - 1);
 
   Set* existed_set = cache.index_set[memory_index];
   Block* block_ptr = cache.memory_block[memory];
+  existed_set -> memoryIndex = memory_index;
 
-  hitLRU(*existed_set, *block_ptr);
+  hitLRU(cache, *existed_set, *block_ptr);
 }
 
-void miss(Cache& cache, uint32_t memory, int num_tag, int num_index, bool load) {
+void miss(Cache& cache, uint32_t memory, int num_index, int num_offset, bool load) {
   if (load) {
     cache.output[3]++; // Load misses
   } else {
     cache.output[5]++; // Store misses
-    if (cache.writeT) {
-      cache.output[6] += 100;
-    }
   }
   cache.output[6] += 1 + 100 * (cache.MaxNumBytes / 4);
 
-  uint32_t memory_tag = memory << 2;
-  memory_tag = memory_tag >> (32 - num_tag);
+  if (!load && cache.writeT) { //Penalty for write though
+    cache.output[6] += (1 + 100); 
+  }
 
-  uint32_t memory_index = memory << (2+num_tag);
-  memory_index = memory_index >> (32 - num_index);
+  uint32_t memory_tag = memory >> (num_index + num_offset);
+  uint32_t memory_index = (memory >> num_offset) & ((1 << num_index) - 1);
+
 
   if (cache.index_set.find(memory_index) == cache.index_set.end()) { // New index
-    cache.index_set[memory_index] = new Set{0, {}, {}, {}, {}};
+    Set *s = new Set{0, int(memory_index), {}, {}, {}, {}};
+    cache.index_set[memory_index] = s;
     cache.currentNumSets++;
+    addToSet(cache, *s);
   }
+
   Set* existed_set = cache.index_set[memory_index];
   Block* block_ptr = new Block{memory_tag, memory, true, false};
+
+  if (!load && !cache.writeT) { // Set it to dirty
+      cache.output[6] += 1;
+      block_ptr -> dirty = true;
+  }
+
+  if (cache.currentNumSets > cache.MaxNumOfSets){
+    setEvict(cache);
+    cache.currentNumSets--;
+  }
+
   miss_evict(cache.lru, existed_set, block_ptr, cache);
   cache.memory_block[memory] = block_ptr; // Add new block to map
 }
 
+void setEvict(Cache &c) {
+  // Finds the removing set
+  Set removeS;
+  if (c.lru) {
+    removeS = c.lruSetLinkedList.back();
+    c.lruSetLinkedList.pop_back();
+  } else {
+    removeS = c.fifoSetQueue.front();
+    c.fifoSetQueue.pop();
+  }
+
+  //Removes the blocks and set from the map
+  for (Block curBlock : removeS.blocks) {
+    c.memory_block.erase(curBlock.memory);
+  }
+
+  c.index_set.erase(removeS.memoryIndex);
+  
+}
+
+void addToSet(Cache &c, Set &s){
+  //Finds the correct set
+  if (c.lru) {
+    c.lruSetLinkedList.push_front(s);
+  } else {
+    c.fifoSetQueue.push(s);
+  }
+}
 
 void miss_evict(bool lru, Set* existed_set, Block* block_ptr, Cache& cache) {
   if (lru) {
@@ -312,8 +367,8 @@ void read_file(Cache& cache) {
 
   int num_index = std::log2(cache.MaxNumOfSets); // Number of bits for index
   int num_offset = std::log2(cache.MaxNumBytes); // Number of bits for offset, times 3 for changing from bytes to bits
-  int factor = std::log2(cache.MaxNumBlocks); // Associativity factor
-  int num_tag = 32 - num_index - num_offset - factor; // Number of bits for tag
+  //int factor = std::log2(cache.MaxNumBlocks); // Associativity factor
+  //int num_tag = 32 - num_index - num_offset - factor; // Number of bits for tag
 
   while (std::getline(std::cin, line)) { // Go through each line of the file
     std::istringstream iss(line); 
@@ -321,10 +376,10 @@ void read_file(Cache& cache) {
 
     std::getline(iss, s, ' '); // Get first element of line (l or s), split by a space 
     if (s.c_str()[0] == 'l') { // Load
-      load(cache, iss, s, num_tag, num_index, num_offset);
+      load(cache, iss, s, num_index, num_offset);
 
     } else if (s.c_str()[0] == 's') { // Store
-      store(cache, iss, s, num_tag, num_index, num_offset);
+      store(cache, iss, s, num_index, num_offset);
 
     } else {
       std::cerr << "First element of file is not l or s" << std::endl;
@@ -356,20 +411,29 @@ void missLRU(Cache &c, Set &s, const Block &b) {
   if (shouldEvict(c, s)) {
     lruEvict(c, s);
   }
+
   s.currentNumBlocks++;
   
-
   // Add to front of list and update structures.
   s.lruLinkedList.remove(b);
   s.lruLinkedList.push_front(b);
+
+  // Maintains the set LRU
+  c.lruSetLinkedList.remove(s);
+  c.lruSetLinkedList.push_front(s);
+
   s.blocks.push_back(b);
   s.blockIndexMap[b.memory] = int(s.blocks.size()) - 1;
 }
 
-void hitLRU(Set &s, const Block &b) {
+void hitLRU(Cache &c, Set &s, const Block &b) {
   // Add to front of list and update structures.
   s.lruLinkedList.remove(b);
   s.lruLinkedList.push_front(b);
+
+  // Maintains the set LRU
+  c.lruSetLinkedList.remove(s);
+  c.lruSetLinkedList.push_front(s);
 }
 
 void lruEvict (Cache &c, Set &s) {
@@ -381,7 +445,9 @@ void lruEvict (Cache &c, Set &s) {
 }
 
 void Evict (Cache &c, Set &s, Block &removedBlock){
-  c.output[6] += 100;
+  if (!c.writeT) {
+    c.output[6] += 100;
+  }
 
   // Finds the position
   std::unordered_map<uint32_t, int>::iterator it = s.blockIndexMap.find(removedBlock.memory);
@@ -401,11 +467,11 @@ void Evict (Cache &c, Set &s, Block &removedBlock){
   }
  
   //Removes it from the hitting map
-  std::map<uint32_t, Block *> ::iterator itBlock = c.memory_block.find(removedBlock.memory);
+  std::unordered_map<uint32_t, Block *> ::iterator itBlock = c.memory_block.find(removedBlock.memory);
   c.memory_block.erase(itBlock);
 
   if (!c.writeT && removedBlock.dirty) {
-    c.output[6] += 100 * (c.MaxNumBytes / 4);  // 3200 cycles for a 128-byte block
+    c.output[6] += 100 * (c.MaxNumBytes / 4); 
   }
 
   s.currentNumBlocks--;
