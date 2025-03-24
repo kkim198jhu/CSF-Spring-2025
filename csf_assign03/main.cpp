@@ -216,10 +216,12 @@ Cache setUpStringCache(char **argv, Cache ourCache){
 void load(Cache& cache, std::istringstream& iss, std::string s, int num_index, int num_offset) {
   cache.output[0]++; // Total loads
 
-  if (!(std::getline(iss, s, ' '))) { // Ensure we read a value
+  if (!(std::getline(iss, s, ' '))) { // Set second element
       std::cerr << "Error: Unexpected format in trace file (load)" << std::endl;
       return;
   }
+  s = s.substr(2);
+  std::cout << s << std::endl;
 
   try {
     uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
@@ -236,10 +238,12 @@ void load(Cache& cache, std::istringstream& iss, std::string s, int num_index, i
 void store(Cache& cache, std::istringstream& iss, std::string s, int num_index, int num_offset) {
   cache.output[1]++; // Total stores
 
-  if (!(std::getline(iss, s, ' '))) { // Ensure we read a value
+  if (!(std::getline(iss, s, ' '))) { // Set second element
     std::cerr << "Error: Unexpected format in trace file (store)" << std::endl;
     return;
   }
+  s = s.substr(2);
+  std::cout << s << std::endl;
 
   try {
       uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
