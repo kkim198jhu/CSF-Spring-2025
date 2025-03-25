@@ -76,6 +76,7 @@ void missLRU (Cache &c, Set &s, Block &b);
 void addToSet(Cache &c, Set &s);
 void setEvict(Cache &c);
 
+// Direct caches
 void directLoad(Cache& cache, std::istringstream& iss, std::string s, int num_index);
 void directStore(Cache& cache, std::istringstream& iss, std::string s, int num_index);
 void addNewBlockToNewSet(Cache &cache, Set * s, uint32_t memory, uint32_t tag, bool load);
@@ -344,7 +345,7 @@ void addNewBlockToOldSetForStore(Cache &cache, Set * s, uint32_t memory, uint32_
     }
 
     if (cache.writeA) {
-      cache.output[6] += (1 + 100 * (cache.MaxNumBytes / 4));
+      cache.output[6] += (1 + 120 * (cache.MaxNumBytes / 4));
 
       //Adds it to the set
       block.tag = tag;
@@ -437,7 +438,7 @@ void hit(Cache& cache, uint32_t memory, int num_index, int num_offset, bool load
       // Marks block as dirty
       Block* block_ptr = cache.memory_block[memory];
       block_ptr->dirty = true;
-      cache.output[6]++; // 1 cycle for store hit 
+      //cache.output[6]++; // 1 cycle for store hit 
     } else {
       cache.output[6] += (1 + 100);
     }
@@ -481,7 +482,7 @@ void miss(Cache& cache, uint32_t memory, int num_index, int num_offset, bool loa
   Block* block_ptr = new Block{memory_tag, memory, true, false};
 
   if (!load && !cache.writeT) { // Set it to dirty
-      cache.output[6] += 1;
+      //cache.output[6] += 1;
       block_ptr -> dirty = true;
   }
 
@@ -628,7 +629,8 @@ void lruEvict (Cache &c, Set &s) {
 
 void Evict (Cache &c, Set &s, Block &removedBlock){
   if (!c.writeT) {
-    c.output[6] += 100;
+    //c.output[6] += 100;
+    c.output[6] += 30;
   }
 
   // Finds the position
