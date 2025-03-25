@@ -53,6 +53,7 @@ struct Cache {
   std::unordered_map<Set*, std::list<Set*>::iterator> lruSetMap;
   std::unordered_map<uint32_t, Set *> index_set;
   std::unordered_map<uint32_t, Block *> memory_block;
+  std::vector<Block> directCache; 
 };
 
 Cache setUpCache(char **argv);
@@ -74,6 +75,12 @@ void missLRU (Cache &c, Set &s, Block &b);
 
 void addToSet(Cache &c, Set &s);
 void setEvict(Cache &c);
+
+void directLoad(Cache& cache, std::istringstream& iss, std::string s, int num_index);
+void directStore(Cache& cache, std::istringstream& iss, std::string s, int num_index);
+void addNewBlockToNewSet(Cache &cache, Set * s, uint32_t memory, uint32_t tag, bool load);
+void addNewBlockToOldSetForLoad(Cache &cache, Set * s, uint32_t memory, uint32_t tag);
+void addNewBlockToOldSetForStore(Cache &cache, Set * s, uint32_t memory, uint32_t tag);
 
 void read_file(Cache& cache);
 void load(Cache& cache, std::istringstream& iss, std::string s, int num_index);
@@ -185,7 +192,11 @@ Cache setUpCache(char **argv){
   int trueMaxNumBytes = std::atoi(argv[3]);
 
   //Intializes the caches
-  Cache ourCache = {trueNumberOfSets, trueMaxNumBlocks, trueMaxNumBytes, 0, {}, false, false, false, {}, {}, {}, {}, {}};
+  Cache ourCache = {trueNumberOfSets, trueMaxNumBlocks, trueMaxNumBytes, 0, {}, false, false, false, {}, {}, {}, {}, {}, {}};
+  if(ourCache.MaxNumBlocks == 1){
+    ourCache.directCache.resize(trueNumberOfSets);
+  }
+
   return setUpStringCache(argv, ourCache);
 } 
 
@@ -236,6 +247,124 @@ void load(Cache& cache, std::istringstream& iss, std::string s, int num_index, i
   }
 }
 
+void directLoad(Cache& cache, std::istringstream& iss, std::string s, int num_index, int num_offset) {
+  cache.output[0]++;
+
+  //Gets memory
+  if (!(std::getline(iss, s, ' '))) { // Set second element
+    std::cerr << "Error: Unexpected format in trace file (store)" << std::endl;
+    return;
+  }
+  s = s.substr(2);
+
+  uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
+
+  // Compute set index and tag.
+  uint32_t setIndex = (memory >> num_offset) & ((1 << num_index) - 1);
+  uint32_t tag = memory >> (num_offset + num_index);
+
+  // Create a set if it isn't in it
+  if (cache.index_set.find(setIndex) == cache.index_set.end()) {
+    Set * newSet = new Set();
+    cache.index_set[setIndex] = newSet;
+    cache.currentNumSets++;
+  }
+  
+  Set * ourSet = cache.index_set[setIndex];
+
+  // Direct mapping: maximum one block per set.
+  if (ourSet->currentNumBlocks == 0) {
+    addNewBlockToNewSet(cache, ourSet, memory, tag, true);
+  } else { 
+    addNewBlockToOldSetForLoad(cache, ourSet, memory, tag);
+  }
+}
+
+void addNewBlockToNewSet(Cache &cache, Set * s, uint32_t memory, uint32_t tag, bool load) {
+  // Load misses
+  if (load){
+    cache.output[3]++;
+  } else {
+    cache.output[5]++;
+  }
+
+  cache.output[6] += (1 + 100 * (cache.MaxNumBytes / 4)); 
+
+  // Creates a new block and adds it to the list
+  Block newBlock;
+  newBlock.tag = tag;
+  newBlock.memory = memory;
+
+  // For a store miss:
+  if (!load) {
+    if (cache.writeT) { // write-back
+      cache.output[6] += (1 + 100);
+    } else {            // write-through
+      newBlock.dirty = true;
+      cache.output[6] += 1;
+    }
+  }
+
+  s->blocks.push_back(newBlock);
+  s->currentNumBlocks = 1; 
+  cache.memory_block[memory] = &s->blocks[0];
+}
+
+void addNewBlockToOldSetForLoad(Cache &cache, Set * s, uint32_t memory, uint32_t tag) {
+  // Creates a new block and replace it in the list
+  Block &block = s -> blocks[0];
+  if (block.tag == tag) {
+    // This will increase the hit
+    cache.output[2]++; 
+    cache.output[6]++; 
+  } else {
+    // This will increase the miss
+    cache.output[3]++; 
+    cache.output[6] += (1 + 100 * (cache.MaxNumBytes / 4));
+    block.tag = tag;
+    block.memory = memory;
+    cache.memory_block[memory] = &block;
+  }
+}
+
+void addNewBlockToOldSetForStore(Cache &cache, Set * s, uint32_t memory, uint32_t tag) {
+  // A block is present.
+  Block &block = s->blocks[0];
+  if (block.tag == tag) { //Hits
+    cache.output[4]++; 
+    if (!cache.writeT) {
+      cache.output[6]++;
+    } else {
+      cache.output[6] += (1 + 100);
+    }
+  } else {
+    // Misses
+    if (!cache.writeT && block.dirty) {
+      cache.output[6] += 100 * (cache.MaxNumBytes / 4);
+    }
+
+    if (cache.writeA) {
+      cache.output[6] += (1 + 100 * (cache.MaxNumBytes / 4));
+
+      //Adds it to the set
+      block.tag = tag;
+      block.memory = memory;
+      cache.memory_block[memory] = &block;
+
+      if (cache.writeT) {
+        cache.output[6] += (1 + 100);
+      } else {
+        cache.output[6] += 1;
+        block.dirty = true;
+      }
+    } else {
+      // No-write-allocate: just update counters.
+      cache.output[6] += 100;
+    }
+    cache.output[5]++;
+  }
+}
+
 void store(Cache& cache, std::istringstream& iss, std::string s, int num_index, int num_offset) {
   cache.output[1]++; // Total stores
 
@@ -246,20 +375,55 @@ void store(Cache& cache, std::istringstream& iss, std::string s, int num_index, 
   s = s.substr(2);
 
   try {
-      uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
-      if (cache.memory_block.find(memory) != cache.memory_block.end()) { // Store hit
-        hit(cache, memory, num_index, num_offset, false);
-      } else {
-        
-        if (cache.writeA) { // Write allocate
-          miss(cache, memory, num_index, num_offset, false); // Modifies cache
-        } else { // No write allocate
-          cache.output[5]++; // Store misses, doesnt modify cache
-          cache.output[6] += 100; // Total cycles
-        }
+    uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
+    if (cache.memory_block.find(memory) != cache.memory_block.end()) { // Store hit
+      hit(cache, memory, num_index, num_offset, false);
+    } else {
+      
+      if (cache.writeA) { // Write allocate
+        miss(cache, memory, num_index, num_offset, false); // Modifies cache
+      } else { // No write allocate
+        cache.output[5]++; // Store misses, doesnt modify cache
+        cache.output[6] += 100; // Total cycles
       }
+    }
   } catch (const std::exception& e) {
     std::cerr << "Error: Invalid memory address in trace file: " << s << std::endl;
+  }
+}
+
+void directStore(Cache& cache, std::istringstream& iss, std::string s, int num_index, int num_offset) {
+  cache.output[1]++;
+  if (!(std::getline(iss, s, ' '))) { // Set second element
+    std::cerr << "Error: Unexpected format in trace file (store)" << std::endl;
+    return;
+  }
+  s = s.substr(2);
+
+  //Gets memory
+  uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
+
+  uint32_t setIndex = (memory >> num_offset) & ((1 << num_index) - 1);
+  uint32_t tag = memory >> (num_offset + num_index);
+
+  // Create a set if it isn't in it
+  if (cache.index_set.find(setIndex) == cache.index_set.end()) {
+    Set * newSet = new Set();
+    cache.index_set[setIndex] = newSet;
+    cache.currentNumSets++;
+  }
+  
+  Set * ourSet = cache.index_set[setIndex];
+
+  if (ourSet->currentNumBlocks == 0) {
+    if (cache.writeA) { // Write-allocate
+      addNewBlockToNewSet(cache, ourSet, memory, tag, false); 
+    } else { // No write-allocate
+      cache.output[5]++;
+      cache.output[6] += 100;
+    }
+  } else {
+    addNewBlockToOldSetForStore(cache, ourSet, memory, tag);
   }
 }
 
@@ -382,11 +546,17 @@ void read_file(Cache& cache) {
 
     std::getline(iss, s, ' '); // Get first element of line (l or s), split by a space 
     if (s.c_str()[0] == 'l') { // Load
-      load(cache, iss, s, num_index, num_offset);
-
+      if (cache.MaxNumBlocks == 1) { //Direct Cache (faster)
+        directLoad(cache, iss, s, num_index, num_offset);
+      } else { 
+        load(cache, iss, s, num_index, num_offset);
+      }
     } else if (s.c_str()[0] == 's') { // Store
-      store(cache, iss, s, num_index, num_offset);
-
+      if (cache.MaxNumBlocks == 1) { //Direct Cache (faster)
+        directStore(cache, iss, s, num_index, num_offset);
+      } else { 
+        store(cache, iss, s, num_index, num_offset);
+      }
     } else {
       std::cerr << "First element of file is not l or s" << std::endl;
     }
