@@ -130,6 +130,7 @@ void printCacheStats(const Cache& cache) {
 bool isValidArgs(int argc, char **argv) {
   //Checks that it is 7 arguements (including ./csim)
   if (argc != 7){
+    std::cerr << "Not correct number of arguments";
     return false;
   }
 
@@ -141,6 +142,7 @@ bool isValidArgs(int argc, char **argv) {
   //Checks that it is it at least 4 bytes
   int numberOfBytes = std::atoi(argv[3]);
   if (numberOfBytes < 4){
+    std::cerr << "Num of bytes are too low";
     return false;
   }
 
@@ -150,19 +152,23 @@ bool isValidArgs(int argc, char **argv) {
 bool isValidStringArgs(char **argv) {
   //Checks that the argument are valid in constant time
   if (strcmp(argv[4], "write-allocate") != 0 && strcmp(argv[4], "no-write-allocate") != 0) {
+    std::cerr << "Not a valid parameter";
     return false;
   }
 
   if (strcmp(argv[5], "write-through") != 0 && strcmp(argv[5], "write-back") != 0) {
+    std::cerr << "Not a valid parameter";
     return false;
   }
 
   if (strcmp(argv[6], "lru") != 0 && strcmp(argv[6], "fifo") != 0) {
+    std::cerr << "Not a valid parameter";
     return false;
   }
 
   //Checks the special conditions
   if (strcmp(argv[4], "no-write-allocate") == 0 && strcmp(argv[5], "write-back") == 0) {
+    std::cerr << "Not a valid parameter";
     return false;
   }
 
@@ -173,6 +179,7 @@ bool postivePowerOfTwo(std::string n) {
   //Checks that it is all numbers
   for (int i = 0; i < int(n.length()); i++){
     if (!isdigit(n[i])){
+      std::cerr << "Not a power of two";
       return false;
     }
   }
