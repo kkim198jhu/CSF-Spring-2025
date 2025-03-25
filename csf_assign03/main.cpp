@@ -118,13 +118,13 @@ void printCacheUpload (const Cache c) {
 }
 
 void printCacheStats(const Cache& cache) {
-    std::cout << "Total loads: " << cache.output[0] << std::endl;
-    std::cout << "Total stores: " << cache.output[1] << std::endl;
-    std::cout << "Load hits: " << cache.output[2] << std::endl;
-    std::cout << "Load misses: " << cache.output[3] << std::endl;
-    std::cout << "Store hits: " << cache.output[4] << std::endl;
-    std::cout << "Store misses: " << cache.output[5] << std::endl;
-    std::cout << "Total cycles: " << cache.output[6] << std::endl;
+  std::cout << "Total loads: " << cache.output[0] << std::endl;
+  std::cout << "Total stores: " << cache.output[1] << std::endl;
+  std::cout << "Load hits: " << cache.output[2] << std::endl;
+  std::cout << "Load misses: " << cache.output[3] << std::endl;
+  std::cout << "Store hits: " << cache.output[4] << std::endl;
+  std::cout << "Store misses: " << cache.output[5] << std::endl;
+  std::cout << "Total cycles: " << cache.output[6] << std::endl;
 }
 
 bool isValidArgs(int argc, char **argv) {
@@ -179,7 +179,7 @@ bool postivePowerOfTwo(std::string n) {
   //Checks that it is all numbers
   for (int i = 0; i < int(n.length()); i++){
     if (!isdigit(n[i])){
-      std::cerr << "Not a power of two";
+      std::cerr << "Not a number";
       return false;
     }
   }
@@ -187,11 +187,17 @@ bool postivePowerOfTwo(std::string n) {
   //Checks that it is positive
   int trueN = std::stoi(n);
   if (trueN <= 0){
+    std::cerr << "Not positive";
     return false;
   }
 
   //Checks that it is a power of 2
-  return (trueN & (trueN - 1)) == 0;
+  if (!(trueN & (trueN - 1)) == 0) {
+    std::cerr << "Not a power of 2";
+    return false;
+  }
+  
+  return true;
 }
 
 Cache setUpCache(char **argv){
@@ -445,7 +451,6 @@ void hit(Cache& cache, uint32_t memory, int num_index, int num_offset, bool load
       // Marks block as dirty
       Block* block_ptr = cache.memory_block[memory];
       block_ptr->dirty = true;
-      //cache.output[6]++; // 1 cycle for store hit 
     } else {
       cache.output[6] += (1 + 100);
     }
@@ -489,8 +494,7 @@ void miss(Cache& cache, uint32_t memory, int num_index, int num_offset, bool loa
   Block* block_ptr = new Block{memory_tag, memory, true, false};
 
   if (!load && !cache.writeT) { // Set it to dirty
-      //cache.output[6] += 1;
-      block_ptr -> dirty = true;
+    block_ptr -> dirty = true;
   }
 
   if (cache.currentNumSets > cache.MaxNumOfSets){
@@ -546,8 +550,6 @@ void read_file(Cache& cache) {
 
   int num_index = std::log2(cache.MaxNumOfSets); // Number of bits for index
   int num_offset = std::log2(cache.MaxNumBytes); // Number of bits for offset, times 3 for changing from bytes to bits
-  //int factor = std::log2(cache.MaxNumBlocks); // Associativity factor
-  //int num_tag = 32 - num_index - num_offset - factor; // Number of bits for tag
   while (std::getline(std::cin, line)) { // Go through each line of the file
     std::istringstream iss(line); 
     std::string s;
@@ -636,7 +638,6 @@ void lruEvict (Cache &c, Set &s) {
 
 void Evict (Cache &c, Set &s, Block &removedBlock){
   if (!c.writeT) {
-    //c.output[6] += 100;
     c.output[6] += 30;
   }
 
