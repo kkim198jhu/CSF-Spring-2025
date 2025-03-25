@@ -400,7 +400,7 @@ void directStore(Cache& cache, std::istringstream& iss, std::string s, int num_i
   }
   s = s.substr(2);
 
-  //Gets memory
+  // Gets memory
   uint32_t memory = (std::stoul(s, nullptr, 16) >> num_offset) << num_offset;
 
   uint32_t setIndex = (memory >> num_offset) & ((1 << num_index) - 1);
@@ -505,7 +505,7 @@ void setEvict(Cache &c) {
     c.fifoSetQueue.pop();
   }
 
-  //Removes the blocks and set from the map
+  // Removes the blocks and set from the map
   for (Block curBlock : removeS -> blocks) {
     c.memory_block.erase(curBlock.memory);
   }
@@ -515,7 +515,7 @@ void setEvict(Cache &c) {
 }
 
 void addToSet(Cache &c, Set &s){
-  //Finds the correct set
+  // Finds the correct set
   if (c.lru) {
     c.lruSetLinkedList.push_front(&s);
     std::list<Set*>::iterator it = c.lruSetLinkedList.begin();
@@ -619,7 +619,7 @@ void hitLRU(Cache &c, Set &s, Block &b) {
 }
 
 void lruEvict (Cache &c, Set &s) {
-  //Finds the block to remove
+  // Finds the block to remove
   Block * removedBlock = s.lruLinkedList.back();
   s.lruLinkedList.pop_back();
 
@@ -648,7 +648,7 @@ void Evict (Cache &c, Set &s, Block &removedBlock){
     it2->second = index;
   }
  
-  //Removes it from the hitting map
+  // Removes it from the hitting map
   std::unordered_map<uint32_t, Block *> ::iterator itBlock = c.memory_block.find(removedBlock.memory);
   c.memory_block.erase(itBlock);
 
@@ -660,6 +660,6 @@ void Evict (Cache &c, Set &s, Block &removedBlock){
 }
 
 bool shouldEvict(Cache c, Set &s){
-  //Checks if adding one will cause eviction
+  // Checks if adding one will cause eviction
   return (c.MaxNumBlocks <= s.currentNumBlocks);
 }
