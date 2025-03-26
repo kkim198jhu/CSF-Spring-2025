@@ -24,8 +24,8 @@ struct Block {
 struct Set {
   int currentNumBlocks = 0;
   int memoryIndex = 0;
-  std::vector<Block> blocks;
-  std::queue<Block> fifoQueue;
+  std::vector<Block*> blocks;
+  std::queue<Block*> fifoQueue;
   std::list<Block*> lruLinkedList;
   std::unordered_map<uint32_t, int> blockIndexMap;
   std::unordered_map<Block*, std::list<Block*>::iterator> lruBlockMap;
@@ -34,8 +34,24 @@ struct Set {
     return (currentNumBlocks == other.currentNumBlocks && blocks == other.blocks);
   }
 
-  void delete_self() {
-    delete this;
+  
+  ~Set() {
+    //Deletes the blocks
+    for (Block* blk : blocks) {
+      delete blk;
+    }
+    blocks.clear();
+
+    //Clears all the maps and lists
+    lruLinkedList.clear();
+    blockIndexMap.clear();
+    lruBlockMap.clear();
+    
+    //Empties the queue
+    while (!fifoQueue.empty()){
+      fifoQueue.pop();
+    }
+    
   }
 };
 
@@ -53,8 +69,32 @@ struct Cache {
   std::unordered_map<Set*, std::list<Set*>::iterator> lruSetMap;
   std::unordered_map<uint32_t, Set *> index_set;
   std::unordered_map<uint32_t, Block *> memory_block;
-  std::vector<Block> directCache; 
+
+  //Destructore
+  
+  ~Cache(){
+    //Empties the queue
+    while (!fifoSetQueue.empty()){
+      fifoSetQueue.pop();
+    }
+
+    //Clears the maps and lists
+    lruSetLinkedList.clear();
+    lruSetMap.clear();
+    memory_block.clear();
+
+
+    //Deletes all the sets
+    std::unordered_map<uint32_t, Set*>::iterator it;
+    for (it = index_set.begin(); it != index_set.end(); ++it) {
+      delete(it->second);
+    }
+
+    index_set.clear();
+  }
 };
+
+
 
 Cache setUpCache(char **argv);
 Cache setUpStringCache(char **argv, Cache ourCache);
@@ -65,13 +105,13 @@ bool postivePowerOfTwo(std::string n);
 bool isValidStringArgs(char **argv);
 void printCacheUpload (const Cache c);
 
-bool shouldEvict(Cache c, Set &s);
+bool shouldEvict(const Cache &c, Set &s);
 void fifoEvict (Cache &c, Set &s);
-void updateFIFO(Cache &c, Set &s, const Block &b);
+void updateFIFO(Cache &c, Set &s, Block *b);
 void lruEvict (Cache &c, Set &s);
-void Evict (Cache &c, Set &s, Block &removedBlock);
+void Evict (Cache &c, Set &s, Block *removedBlock);
 void hitLRU (Cache &c, Set &s, Block &b);
-void missLRU (Cache &c, Set &s, Block &b); 
+void missLRU (Cache &c, Set &s, Block * b); 
 
 void addToSet(Cache &c, Set &s);
 void setEvict(Cache &c);
@@ -206,10 +246,7 @@ Cache setUpCache(char **argv){
   int trueMaxNumBytes = std::atoi(argv[3]);
 
   //Intializes the caches
-  Cache ourCache = {trueNumberOfSets, trueMaxNumBlocks, trueMaxNumBytes, 0, {}, false, false, false, {}, {}, {}, {}, {}, {}};
-  if(ourCache.MaxNumBlocks == 1){
-    ourCache.directCache.resize(trueNumberOfSets);
-  }
+  Cache ourCache = {trueNumberOfSets, trueMaxNumBlocks, trueMaxNumBytes, 0, {}, false, false, false, {}, {}, {}, {}, {}};
 
   return setUpStringCache(argv, ourCache);
 } 
@@ -305,29 +342,29 @@ void addNewBlockToNewSet(Cache &cache, Set * s, uint32_t memory, uint32_t tag, b
   cache.output[6] += (1 + 100 * (cache.MaxNumBytes / 4)); 
 
   // Creates a new block and adds it to the list
-  Block newBlock;
-  newBlock.tag = tag;
-  newBlock.memory = memory;
+  Block * newBlock = new Block(); 
+  newBlock -> tag = tag;
+  newBlock -> memory = memory;
 
   // For a store miss:
   if (!load) {
     if (cache.writeT) { // write-back
       cache.output[6] += (1 + 100);
     } else {            // write-through
-      newBlock.dirty = true;
+      newBlock -> dirty = true;
       cache.output[6] += 1;
     }
   }
 
   s->blocks.push_back(newBlock);
   s->currentNumBlocks = 1; 
-  cache.memory_block[memory] = &s->blocks[0];
+  cache.memory_block[memory] = newBlock;
 }
 
 void addNewBlockToOldSetForLoad(Cache &cache, Set * s, uint32_t memory, uint32_t tag) {
   // Creates a new block and replace it in the list
-  Block &block = s -> blocks[0];
-  if (block.tag == tag) {
+  Block * block = s -> blocks[0];
+  if (block -> tag == tag) {
     // This will increase the hit
     cache.output[2]++; 
     cache.output[6]++; 
@@ -335,16 +372,16 @@ void addNewBlockToOldSetForLoad(Cache &cache, Set * s, uint32_t memory, uint32_t
     // This will increase the miss
     cache.output[3]++; 
     cache.output[6] += (1 + 100 * (cache.MaxNumBytes / 4));
-    block.tag = tag;
-    block.memory = memory;
-    cache.memory_block[memory] = &block;
+    block -> tag = tag;
+    block -> memory = memory;
+    cache.memory_block[memory] = block;
   }
 }
 
 void addNewBlockToOldSetForStore(Cache &cache, Set * s, uint32_t memory, uint32_t tag) {
   // A block is present.
-  Block &block = s->blocks[0];
-  if (block.tag == tag) { //Hits
+  Block * block = s->blocks[0];
+  if (block -> tag == tag) { //Hits
     cache.output[4]++; 
     if (!cache.writeT) {
       cache.output[6]++;
@@ -353,7 +390,7 @@ void addNewBlockToOldSetForStore(Cache &cache, Set * s, uint32_t memory, uint32_
     }
   } else {
     // Misses
-    if (!cache.writeT && block.dirty) {
+    if (!cache.writeT && block -> dirty) {
       cache.output[6] += 100 * (cache.MaxNumBytes / 4);
     }
 
@@ -361,15 +398,15 @@ void addNewBlockToOldSetForStore(Cache &cache, Set * s, uint32_t memory, uint32_
       cache.output[6] += (1 + 120 * (cache.MaxNumBytes / 4));
 
       //Adds it to the set
-      block.tag = tag;
-      block.memory = memory;
-      cache.memory_block[memory] = &block;
+      block -> tag = tag;
+      block -> memory = memory;
+      cache.memory_block[memory] = block;
 
       if (cache.writeT) {
         cache.output[6] += (1 + 100);
       } else {
         cache.output[6] += 1;
-        block.dirty = true;
+        block -> dirty = true;
       }
     } else {
       // No-write-allocate: just update counters.
@@ -482,9 +519,14 @@ void miss(Cache& cache, uint32_t memory, int num_index, int num_offset, bool loa
   uint32_t memory_tag = memory >> (num_index + num_offset);
   uint32_t memory_index = (memory >> num_offset) & ((1 << num_index) - 1);
 
+  if (cache.currentNumSets > cache.MaxNumOfSets){
+    setEvict(cache);
+    cache.currentNumSets--;
+  }
 
   if (cache.index_set.find(memory_index) == cache.index_set.end()) { // New index
-    Set *s = new Set{0, int(memory_index), {}, {}, {}, {}, {}};
+    Set *s = new Set();
+    s->memoryIndex = memory_index;
     cache.index_set[memory_index] = s;
     cache.currentNumSets++;
     addToSet(cache, *s);
@@ -495,11 +537,6 @@ void miss(Cache& cache, uint32_t memory, int num_index, int num_offset, bool loa
 
   if (!load && !cache.writeT) { // Set it to dirty
     block_ptr -> dirty = true;
-  }
-
-  if (cache.currentNumSets > cache.MaxNumOfSets){
-    setEvict(cache);
-    cache.currentNumSets--;
   }
 
   miss_evict(cache.lru, existed_set, block_ptr, cache);
@@ -518,12 +555,14 @@ void setEvict(Cache &c) {
   }
 
   // Removes the blocks and set from the map
-  for (Block curBlock : removeS -> blocks) {
-    c.memory_block.erase(curBlock.memory);
+  for (Block * curBlock : removeS -> blocks) {
+    c.memory_block.erase(curBlock -> memory);
   }
 
   c.index_set.erase(removeS -> memoryIndex);
-  
+
+  // Free the set to prevent a memory leak
+  delete removeS;
 }
 
 void addToSet(Cache &c, Set &s){
@@ -539,9 +578,9 @@ void addToSet(Cache &c, Set &s){
 
 void miss_evict(bool lru, Set* existed_set, Block* block_ptr, Cache& cache) {
   if (lru) {
-    missLRU(cache, *existed_set, *block_ptr);
+    missLRU(cache, *existed_set, block_ptr);
   } else {
-    updateFIFO(cache, *existed_set, *block_ptr);
+    updateFIFO(cache, *existed_set, block_ptr);
   }
 }
 
@@ -573,7 +612,7 @@ void read_file(Cache& cache) {
   }
 }
 
-void updateFIFO(Cache &c, Set &s, const Block &b) {
+void updateFIFO(Cache &c, Set &s, Block * b) {
   if (shouldEvict(c, s)) {
     fifoEvict(c, s);
   }
@@ -582,18 +621,19 @@ void updateFIFO(Cache &c, Set &s, const Block &b) {
   // Now perform insertion
   s.fifoQueue.push(b);
   s.blocks.push_back(b);
-  s.blockIndexMap[b.memory] = int(s.blocks.size()) - 1;
+  s.blockIndexMap[b -> memory] = int(s.blocks.size()) - 1;
 }
 
 void fifoEvict (Cache &c, Set &s) {
   // Finds the block to remove
-  Block removedBlock = s.fifoQueue.front();
+  Block * removedBlock = s.fifoQueue.front();
   s.fifoQueue.pop();
+  s.lruBlockMap.erase(removedBlock);
 
   Evict(c, s, removedBlock);
 }
 
-void missLRU(Cache &c, Set &s, Block &b) {
+void missLRU(Cache &c, Set &s, Block * b) {
   if (shouldEvict(c, s)) {
     lruEvict(c, s);
   }
@@ -601,8 +641,8 @@ void missLRU(Cache &c, Set &s, Block &b) {
   s.currentNumBlocks++;
   
   // Add to front of list
-  s.lruLinkedList.push_front(&b);
-  s.lruBlockMap[&b] = s.lruLinkedList.begin();
+  s.lruLinkedList.push_front(b);
+  s.lruBlockMap[b] = s.lruLinkedList.begin();
 
   // Move set to the front in cache LRU list in O(1) time
   std::list<Set*>::iterator setIt = c.lruSetMap[&s];   
@@ -611,7 +651,7 @@ void missLRU(Cache &c, Set &s, Block &b) {
   c.lruSetMap[&s] = c.lruSetLinkedList.begin();
 
   s.blocks.push_back(b);
-  s.blockIndexMap[b.memory] = int(s.blocks.size()) - 1;
+  s.blockIndexMap[b -> memory] = int(s.blocks.size()) - 1;
 }
 
 void hitLRU(Cache &c, Set &s, Block &b) {
@@ -632,44 +672,54 @@ void lruEvict (Cache &c, Set &s) {
   // Finds the block to remove
   Block * removedBlock = s.lruLinkedList.back();
   s.lruLinkedList.pop_back();
+  s.lruBlockMap.erase(removedBlock);
 
-  Evict(c, s, *removedBlock);
+  Evict(c, s, removedBlock);
 }
 
-void Evict (Cache &c, Set &s, Block &removedBlock){
+void Evict (Cache &c, Set &s, Block * removedBlock){
   if (!c.writeT) {
     c.output[6] += 30;
   }
 
   // Finds the position
-  std::unordered_map<uint32_t, int>::iterator it = s.blockIndexMap.find(removedBlock.memory);
+  std::unordered_map<uint32_t, int>::iterator it = s.blockIndexMap.find(removedBlock -> memory);
   int index = it->second;
-   
-  // Swap the back index and the current and remove
-  s.blocks[index] = s.blocks.back();
-  s.blocks.pop_back();
-   
-  // Erase the removed block's entry from the map
-  s.blockIndexMap.erase(it);
+
+  //Checks that it is valid
+  if (it != s.blockIndexMap.end()) {
+    // Swap the back index and the current and remove
+    if (index != int(s.blocks.size()) - 1) {
+      s.blocks[index] = s.blocks.back();
+      s.blockIndexMap[s.blocks[index]->memory] = index;
+    }
+    s.blocks.pop_back();
+    // Erase the removed block's entry from the map
+    s.blockIndexMap.erase(it);
+  }
    
   // If we swapped, update the index of the block that was moved.
   if (index < int(s.blocks.size())) {
-    std::unordered_map<uint32_t, int>::iterator it2 = s.blockIndexMap.find(s.blocks[index].memory);
+    std::unordered_map<uint32_t, int>::iterator it2 = s.blockIndexMap.find(s.blocks[index] -> memory);
     it2->second = index;
   }
  
   // Removes it from the hitting map
-  std::unordered_map<uint32_t, Block *> ::iterator itBlock = c.memory_block.find(removedBlock.memory);
-  c.memory_block.erase(itBlock);
+  std::unordered_map<uint32_t, Block *> ::iterator itBlock = c.memory_block.find(removedBlock -> memory);
+  if (itBlock != c.memory_block.end()) {
+    c.memory_block.erase(itBlock);
+  }
 
-  if (!c.writeT && removedBlock.dirty) {
+  if (!c.writeT && removedBlock -> dirty) {
     c.output[6] += 100 * (c.MaxNumBytes / 4); 
   }
 
   s.currentNumBlocks--;
+  delete removedBlock;
+  removedBlock = nullptr;
 }
 
-bool shouldEvict(Cache c, Set &s){
+bool shouldEvict(const Cache &c, Set &s){
   // Checks if adding one will cause eviction
   return (c.MaxNumBlocks <= s.currentNumBlocks);
 }
