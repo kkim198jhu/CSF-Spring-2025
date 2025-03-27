@@ -9,7 +9,7 @@ Bella:
         Reading In the Files
         Handling Load and Store
         Handling Hit/Miss
-    Seperating the Files:
+    Seperating the Files
 
 Kyle:
     Direct Cache Functions:

@@ -1,16 +1,3 @@
-#include <iostream>
-#include <cstdint>
-#include <vector>
-#include <cstring>
-#include <string>
-#include <fstream>
-#include <sstream>
-#include <cmath>
-#include <map>
-#include <queue>
-#include <list>
-#include <algorithm>
-#include <unordered_map>
 #include "cache.h"
 
 int main( int argc, char **argv ) {
