@@ -9,7 +9,7 @@ Bella:
         Reading In the Files
         Handling Load and Store
         Handling Hit/Miss
-    Seperating the Files:
+    Seperating the Files
 
 Kyle:
     Direct Cache Functions:
@@ -56,7 +56,7 @@ Direct-Mapped Cache:
 
     LRU
         "Normal" Number of Sets:
-        ./csim 256 1 16 write-allocate write-back lru < gcc.trace
+        ./csim 128 1 64 write-allocate write-back lru < gcc.trace
             Load hits: 304442
             Load misses: 13755
             Store hits: 192540
@@ -312,8 +312,8 @@ total cache size (including overhead), etc. In your README.txt, describe in deta
 why!), what results you got (and how!), and what, in your opinion, is the best cache configuration of them all.
 
 This has the lowest amount of total cycles, which indicates that it has the fewest misses, highest hits, and therefore the most 
-optimal as it for the same byte range. My approached to finding the best cache was to divide and conquerer. We tested all the types of caches
-that they are and by modifying each variable slightly, we can find the best cache, while keeping the memory overall the same. From 
+optimal as it for the same byte range. My approach to finding the best cache was to divide and conquerer. We tested all the types of caches
+that they are and by modifying each variable slightly, we can find the best cache while keeping the memory overall the same. From 
 there, we had a rough idea of where the best cache could be. From this, we determined that it is within LRU and also that increasing
 the number of bytes, while decreasing the othe variables is the best way to reduce misses and cycles. Then we tested the different 
 types of writing of the hits and misses and found out that write-allocate write-back was the very best. Then, from there, we use logic
