@@ -25,15 +25,32 @@ int main( int argc, char **argv ) {
   int fd;
 
   // open the named file
-  // TODO: open the named file
+  fd = open(argv[1], O_RDWR);
+  if (fd < 0) {
+    fprintf(stderr, "File Openning Error");
+    exit(1);
+  }
 
   // determine file size and number of elements
+  struct stat statbuf;
+  int rc = fstat(fd, &statbuf);
+  if (rc != 0) {
+    fprintf(stderr, "Error with fstat");
+    close(fd);
+    exit(1);
+  }
   unsigned long file_size, num_elements;
-  // TODO: determine the file size and number of elements
+  file_size = statbuf.st_size;
+  num_elements = file_size / sizeof(int64_t);
 
   // mmap the file data
   int64_t *arr;
-  // TODO: mmap the file data
+  arr = mmap(NULL, file_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  close( fd ); // file can be closed now
+  if ( arr == MAP_FAILED ) {
+    fprintf(stderr, "Mmap file Error");
+    exit(1);
+  }
 
   // Sort the data!
   int success;
@@ -44,7 +61,10 @@ int main( int argc, char **argv ) {
   }
 
   // Unmap the file data
-  // TODO: unmap the file data
+  if (munmap(arr, file_size) != 0) {
+    fprintf(stderr, "Error with munmap");
+    exit(1);
+  }
 
   return 0;
 }
@@ -174,9 +194,80 @@ int quicksort( int64_t *arr, unsigned long start, unsigned long end, unsigned lo
 
   // Partition
   unsigned long mid = partition( arr, start, end );
-
+  
   // Recursively sort the left and right partitions
   int left_success, right_success;
+  pid_t left_pid, right_pid;
+
+  // Fork child for left
+  left_pid = fork();
+  if (left_pid == 0) {
+    // executing in the child
+    // ...do work...
+    int ret = quicksort(arr, start, mid, par_threshold);
+    if (ret) {
+      exit(0);
+    } else {
+      exit(1);
+    }
+  } else if (left_pid < 0) {
+    // fork failed
+    fprintf(stderr, "Left Child Fork failed\n");
+    return 0;
+  } 
+
+  // Fork child for right
+  right_pid = fork();
+  if (right_pid == 0) {
+    // executing in the child
+    // ...do work...
+    int ret = quicksort(arr, mid + 1, end, par_threshold);
+    if (ret) {
+      exit(0);
+    } else {
+      exit(1);
+    }
+  } else if (right_pid < 0) {
+    // fork failed
+    fprintf(stderr, "Right Child Fork failed\n");
+    waitpid(left_pid, NULL, 0);
+    return 0;
+  } 
+
+  // parent waiting for left
+  int lc, lwstatus;
+  lc = waitpid( left_pid, &lwstatus, 0 );
+  if (lc < 0) {
+    fprintf(stderr, "Failed for left child\n");
+    left_success = 0;
+  } else {
+    if ( !WIFEXITED( lwstatus ) ) {
+      left_success = 0;
+    } else if ( WEXITSTATUS( lwstatus ) != 0 ) {
+      left_success = 0;
+    } else {
+      left_success = 1;
+    }
+  }
+
+
+  int rc, rwstatus;
+  rc = waitpid( right_pid, &rwstatus, 0 );
+  // parent waiting for right
+  if (rc < 0) {
+    fprintf(stderr, "Failed for right child\n");
+    right_success = 0;
+  } else {
+    if ( !WIFEXITED( rwstatus ) ) {
+      right_success = 0;
+    } else if ( WEXITSTATUS( rwstatus ) != 0 ) {
+      right_success = 0;
+    } else {
+      right_success = 1;
+    }
+  }
+
+
   // TODO: modify this code so that the recursive calls execute in child processes
   left_success = quicksort( arr, start, mid, par_threshold );
   right_success = quicksort( arr, mid + 1, end, par_threshold );
