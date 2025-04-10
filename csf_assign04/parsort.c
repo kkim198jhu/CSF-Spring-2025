@@ -267,12 +267,6 @@ int quicksort( int64_t *arr, unsigned long start, unsigned long end, unsigned lo
     }
   }
 
-
-  // TODO: modify this code so that the recursive calls execute in child processes
-  left_success = quicksort( arr, start, mid, par_threshold );
-  right_success = quicksort( arr, mid + 1, end, par_threshold );
-
   return left_success && right_success;
 }
 
-// TODO: define additional helper functions if needed
