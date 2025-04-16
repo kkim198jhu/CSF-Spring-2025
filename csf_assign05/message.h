@@ -19,7 +19,7 @@ struct Message {
   Message(const std::string &tag, const std::string &data)
     : tag(tag), data(data) { }
 
-  // TODO: you could add helper functions
+  // TODO: you could add helper functions MAYBE CHECK IF TAG IS VALID?
 };
 
 // standard message tags (note that you don't need to worry about
