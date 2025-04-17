@@ -80,4 +80,32 @@ bool Connection::receive(Message &msg) {
   // TODO: receive a message, storing its tag and data in msg
   // return true if successful, false if not
   // make sure that m_last_result is set appropriately
+  char tag_buf[Message::MAX_LEN];
+  char data_buf[Message::MAX_LEN];
+
+  if (rio_readlineb(&m_fdbuf, tag_buf, Message::MAX_LEN) <= 0) { // try reading the tag line
+    m_last_result = EOF_OR_ERROR;
+    return false;
+  }
+
+  if (rio_readlineb(&m_fdbuf, data_buf, Message::MAX_LEN) <= 0) {  // try reading the data line
+    m_last_result = EOF_OR_ERROR;
+    return false;
+  }
+
+  // remove trailing newline from both lines
+  std::string tag(tag_buf);
+  std::string data(data_buf);
+
+  if (!tag.empty() && tag.back() == '\n') {
+    tag.pop_back();
+  }
+  if (!data.empty() && data.back() == '\n') {
+    data.pop_back();
+  }
+
+  msg.tag = tag;
+  msg.data = data;
+  m_last_result = SUCCESS;
+  return true;
 }

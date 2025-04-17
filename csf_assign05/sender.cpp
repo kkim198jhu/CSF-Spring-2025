@@ -25,19 +25,31 @@ int main(int argc, char **argv) {
   Connection conn;
   conn.connect(server_hostname, server_port);
   if (!conn.is_open()) {
+    std::cerr << "Error: Failed to connect to server." << std::endl;
     return 1;
   }
 
   // TODO: send slogin message
   Message slogin_msg(TAG_SLOGIN, username);
   if (!conn.send(slogin_msg)) {
+    std::cerr << "Error: Failed to send slogin message." << std::endl;
     return 1;
+  }
+
+  Message response;
+  if (!conn.receive(response)) {
+    std::cerr << "Error: Failed to receive login response." << std::endl;
+    return 1;
+  }
+
+  if (response.tag == TAG_ERR) { // server reponded with error message 
+    std::cerr << response.data << std::endl;
+    return 1; // quit if login error
   }
 
   // TODO: loop reading commands from user, sending messages to
   //       server as appropriate
   Message msg;
-  Message response;
   while (true) {
     std::cout << "> ";
     std::string line;
@@ -57,7 +69,17 @@ int main(int argc, char **argv) {
     }
 
     if (!conn.send(msg)) {
+      std::cerr << "Error: Failed to send message to server." << std::endl;
       break;
+    }
+
+    if (!conn.receive(response)) {
+      std::cerr << "Error: Failed to receive response from server." << std::endl;
+      break;
+    }
+
+    if (response.tag == TAG_ERR) {
+      std::cerr << response.data << std::endl;
     }
   } 
 
