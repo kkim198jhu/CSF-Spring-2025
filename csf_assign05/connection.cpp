@@ -55,11 +55,8 @@ void Connection::close() {
 }
 
 bool Connection::send(const Message &msg) {
-  // TODO: send a message
-  // return true if successful, false if not
-  // make sure that m_last_result is set appropriately
   std::ostringstream oss;
-  oss << msg.tag << "\n" << msg.data << "\n";
+  oss << msg.tag << ":" << msg.data << "\n";
   std::string msg_str = oss.str();
 
   if (msg_str.length() > Message::MAX_LEN) { // check if message is within length
@@ -77,35 +74,28 @@ bool Connection::send(const Message &msg) {
 }
 
 bool Connection::receive(Message &msg) {
-  // TODO: receive a message, storing its tag and data in msg
-  // return true if successful, false if not
-  // make sure that m_last_result is set appropriately
-  char tag_buf[Message::MAX_LEN];
-  char data_buf[Message::MAX_LEN];
+  char buffer[Message::MAX_LEN];
 
-  if (rio_readlineb(&m_fdbuf, tag_buf, Message::MAX_LEN) <= 0) { // try reading the tag line
+  if (rio_readlineb(&m_fdbuf, buffer, Message::MAX_LEN) <= 0) {
     m_last_result = EOF_OR_ERROR;
     return false;
   }
 
-  if (rio_readlineb(&m_fdbuf, data_buf, Message::MAX_LEN) <= 0) {  // try reading the data line
-    m_last_result = EOF_OR_ERROR;
+  std::string line(buffer);
+  if (!line.empty() && line.back() == '\n') {
+    line.pop_back();
+  }
+
+  // find first colon to split tag and data
+  size_t colon_pos = line.find(':');
+  if (colon_pos == std::string::npos) {
+    m_last_result = INVALID_MSG;
     return false;
   }
 
-  // remove trailing newline from both lines
-  std::string tag(tag_buf);
-  std::string data(data_buf);
+  msg.tag = line.substr(0, colon_pos);
+  msg.data = line.substr(colon_pos + 1);
 
-  if (!tag.empty() && tag.back() == '\n') {
-    tag.pop_back();
-  }
-  if (!data.empty() && data.back() == '\n') {
-    data.pop_back();
-  }
-
-  msg.tag = tag;
-  msg.data = data;
   m_last_result = SUCCESS;
   return true;
 }

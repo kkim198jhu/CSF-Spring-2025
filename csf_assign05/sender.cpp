@@ -61,7 +61,7 @@ int main(int argc, char **argv) {
     } else if (line.compare(0, 6, "/leave") == 0) {
       msg = Message(TAG_LEAVE, "");
     } else if (line.compare(0, 5, "/quit") == 0) {
-      msg = Message(TAG_QUIT, "");
+      msg = Message(TAG_QUIT, "bye");
       conn.send(msg); // send message and break out of loop
       break;
     } else {
