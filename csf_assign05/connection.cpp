@@ -13,13 +13,12 @@ Connection::Connection()
 Connection::Connection(int fd)
   : m_fd(fd)
   , m_last_result(SUCCESS) {
-  // TODO: call rio_readinitb to initialize the rio_t object
+  // initialize the rio_t object
   rio_readinitb(&m_fdbuf, fd);
 }
 
 void Connection::connect(const std::string &hostname, int port) {
-  // TODO: call open_clientfd to connect to the server
-  // TODO: call rio_readinitb to initialize the rio_t object
+  // connect to the server
   int fd = open_clientfd(hostname.c_str(), std::to_string(port).c_str());
   if (fd < 0) { // not valid
     m_last_result = EOF_OR_ERROR;
@@ -27,19 +26,18 @@ void Connection::connect(const std::string &hostname, int port) {
     return;
   }
   m_fd = fd;
-  rio_readinitb(&m_fdbuf, fd);
+  rio_readinitb(&m_fdbuf, fd); // initialize the rio_t object
   m_last_result = SUCCESS;
 }
 
 Connection::~Connection() {
-  // TODO: close the socket if it is open
   if (is_open()) { // check if its open
     close();
   }
 }
 
 bool Connection::is_open() const {
-  // TODO: return true if the connection is open
+  // return true if the connection is open
   if (m_fd < 0) {
     return false;
   }
@@ -47,7 +45,7 @@ bool Connection::is_open() const {
 }
 
 void Connection::close() {
-  // TODO: close the connection if it is open
+  // close the connection if it is open
   if (is_open()){
     Close(m_fd);
     m_fd = -1; // mark it closed
@@ -81,6 +79,7 @@ bool Connection::receive(Message &msg) {
     return false;
   }
 
+  // remove newline character if present
   std::string line(buffer);
   if (!line.empty() && line.back() == '\n') {
     line.pop_back();
