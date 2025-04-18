@@ -20,7 +20,7 @@ int main(int argc, char **argv) {
 
   Connection conn;
 
-  // TODO: connect to server
+  // connect to server
   conn.connect(server_hostname, server_port);
   if (!conn.is_open()) {
     return 1;
@@ -28,8 +28,7 @@ int main(int argc, char **argv) {
 
   Message resp;
 
-  // TODO: send rlogin and join messages (expect a response from
-  //       the  server for each one)
+  // send rlogin and join messages (expect a response from the  server for each one)
   if (!conn.send({TAG_RLOGIN, username}) || !conn.receive(resp) || resp.tag == TAG_ERR) {
     std::cerr << resp.data << std::endl;
     return 1;
@@ -41,8 +40,7 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  // TODO: loop waiting for messages from server
-  //       (which should be tagged with TAG_DELIVERY)
+  // loop waiting for messages from server (which should be tagged with TAG_DELIVERY)
   Message msg;
   while (conn.receive(msg)) {
     if (msg.tag == TAG_DELIVERY) {
