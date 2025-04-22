@@ -32,9 +32,14 @@ void *worker(void *arg) {
   // TODO: use a static cast to convert arg from a void* to
   //       whatever pointer type describes the object(s) needed
   //       to communicate with a client (sender or receiver)
+  Connection* conn;
+  //conn(<Connection *> (arg));
 
   // TODO: read login message (should be tagged either with
   //       TAG_SLOGIN or TAG_RLOGIN), send response
+  Message login_msg;
+  conn->receive(login_msg);
+  std::string username = login_msg.data;
 
   // TODO: depending on whether the client logged in as a sender or
   //       receiver, communicate with the client (implementing
