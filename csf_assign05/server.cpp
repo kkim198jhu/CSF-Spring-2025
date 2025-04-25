@@ -133,6 +133,11 @@ void *worker(void *arg) {
     }
   }
 
+  //remove the members for crashes
+  if (login_msg.tag == TAG_RLOGIN && joined && room) {
+    room->remove_member(&recv_user);
+  }
+
   // Cleanup
   delete conn;
   return nullptr;
