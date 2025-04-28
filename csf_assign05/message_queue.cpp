@@ -30,14 +30,12 @@ void MessageQueue::enqueue(Message *msg) {
 }
 
 Message *MessageQueue::dequeue() {
-
-  // get the current time using clock_gettime:
   // we don't check the return value because the only reason
   // this call would fail is if we specify a clock that doesn't
   // exist
   sem_wait(&m_avail);
 
-  //Lock it
+  // lock it
   Guard g(m_lock);
   Message* msg = m_messages.front();
   m_messages.pop_front();

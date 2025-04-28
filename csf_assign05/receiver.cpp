@@ -32,7 +32,7 @@ int main(int argc, char **argv) {
   // rlogin messages
   Message rlogin_msg(TAG_RLOGIN, username);
   if (!conn.send(rlogin_msg)) {
-    std::cerr << "Error: Failed to send slogin message." << std::endl;
+    std::cerr << "Error: Failed to send rlogin message." << std::endl;
     return 1;
   }
 

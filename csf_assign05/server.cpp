@@ -159,6 +159,9 @@ Server::Server(int port)
 Server::~Server() {
   // Destroy mutex
   pthread_mutex_destroy(&m_lock);
+  for (auto& pair : m_rooms) {
+    delete pair.second;
+  }
 }
 
 bool Server::listen() {
